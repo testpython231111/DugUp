@@ -700,6 +700,15 @@ test('tools: unique ids, the spade first and free, and goals the game knows (Spe
     G.Scene.previewTool({ width: 20, height: 20, getContext: () => ctx }, id);
     assert.ok(px > 20, `${id}: only ${px} pixels drawn`);
   }
+  // a hand-drawn icon (Spec 28) fits the 20×20 picture and uses only its own palette and the outline
+  for (const t of G.TOOLS.filter(x => x.icon)){
+    assert.ok(t.icon.length <= 20 && t.icon[0].length <= 20, `${t.id}: icon too big`);
+    for (const r of t.icon){
+      assert.equal(r.length, t.icon[0].length, `${t.id}: ragged icon row "${r}"`);
+      for (const ch of r) assert.ok(ch === '.' || ch === 'o' || (t.ipal && t.ipal[ch]), `${t.id}: "${ch}" is not in its palette`);
+    }
+  }
+  assert.ok(G.TOOLS.find(t => t.id === 'pickaxe').icon && G.TOOLS.find(t => t.id === 'excalibur').icon, 'pickaxe and Excalibur have icons');
 });
 
 test('tools: legend counts only tier-6 finds, and a locked or unknown tool falls back to the spade (Spec 23)', () => {

@@ -157,19 +157,19 @@
       <div class="panel frame-parch">
         <h2>Wardrobe</h2>
         <div class="ward-tabs" id="wardTabs" role="tablist" aria-label="Wardrobe">
-          <button class="btn btn-gold small-btn" type="button" role="tab" id="tab-site" data-tab="site" aria-controls="sec-site" aria-selected="true">Sites</button>
-          <button class="btn btn-wood small-btn" type="button" role="tab" id="tab-skin" data-tab="skin" aria-controls="sec-skin" aria-selected="false">Outfits</button>
+          <button class="btn btn-gold small-btn" type="button" role="tab" id="tab-skin" data-tab="skin" aria-controls="sec-skin" aria-selected="true">Outfits</button>
+          <button class="btn btn-wood small-btn" type="button" role="tab" id="tab-site" data-tab="site" aria-controls="sec-site" aria-selected="false">Sites</button>
           <button class="btn btn-wood small-btn" type="button" role="tab" id="tab-tool" data-tab="tool" aria-controls="sec-tool" aria-selected="false">Tools</button>
           <button class="btn btn-wood small-btn" type="button" role="tab" id="tab-pet" data-tab="pet" aria-controls="sec-pet" aria-selected="false">Pets</button>
           <button class="btn btn-wood small-btn" type="button" role="tab" id="tab-fx" data-tab="fx" aria-controls="sec-fx" aria-selected="false">Effects</button>
         </div>
-        <div class="ward-sec" id="sec-site" role="tabpanel" aria-labelledby="tab-site">
-          <p class="small">Every dig site is open from the start. Pick one and the camp moves there. In December the camp moves to Christmas Camp, unless you have picked a site yourself.</p>
-          <div class="ward-grid site-grid" id="siteGrid"></div>
-        </div>
-        <div class="ward-sec hidden" id="sec-skin" role="tabpanel" aria-labelledby="tab-skin">
+        <div class="ward-sec" id="sec-skin" role="tabpanel" aria-labelledby="tab-skin">
           <p class="small"><span id="wardSummary"></span> Keep digging to unlock more &mdash; practice digs don't count.</p>
           <div class="ward-grid" id="wardGrid"></div>
+        </div>
+        <div class="ward-sec hidden" id="sec-site" role="tabpanel" aria-labelledby="tab-site">
+          <p class="small">Every dig site is open from the start. Pick one and the camp moves there. In December the camp moves to Christmas Camp, unless you have picked a site yourself.</p>
+          <div class="ward-grid site-grid" id="siteGrid"></div>
         </div>
         <div class="ward-sec hidden" id="sec-tool" role="tabpanel" aria-labelledby="tab-tool">
           <p class="small"><span id="toolSummary"></span> Every tool digs just as deep. Practice digs don't count toward them.</p>

@@ -332,14 +332,23 @@ const SKINS = [
    pal:{h:'#ffd84a', H:'#d79a1e', b:'#fff6c9', c:'#ffd84a', C:'#d79a1e', l:'#fff6c9', B:'#d79a1e', r:'#fff6c9', R:'#efc47c', P:'#d79a1e', p:'#ffd84a', k:'#a87a1e'},
    arms:['#d79a1e', '#ffd84a'], blade:'#ffd84a', bladeHi:'#fff6c9', sparkle:true}
 ];
-// Tools (Spec 23): the Scene draws each one along the handle (drawTool), so the data is only names and goals
+// Tools (Spec 23): the Scene draws each one along the handle (drawTool), so the data is only names and goals.
+// A tool whose thin parts break up when drawn at a slant has a hand-drawn icon (18×18) for the wardrobe and the unlock box.
 const TOOLS = [
   {id:'spade', name:'Spade', desc:'The trusty spade. Nothing fancy, never lets you down.', req:null},
   {id:'trowel', name:'Trowel', desc:'The archaeologist\'s real best friend. Careful work, one scrape at a time.', req:{type:'digs', n:5}},
-  {id:'pickaxe', name:'Pickaxe', desc:'For when the ground fights back.', req:{type:'depth', n:300}},
+  {id:'pickaxe', name:'Pickaxe', desc:'For when the ground fights back.', req:{type:'depth', n:300},
+   ipal:{h:'#b07a42', H:'#7a5134', m:'#c3ccd1', s:'#f2f6f7', d:'#8f9ca3'},
+   icon:['....omso..........', '.....omsooo.......', '......omsmso......', '......ododmso.....', '.......o.odmso....', '..........odmmo...',
+     '..........ohdmmo..', '.........ohHodmmo.', '........ohHo.odmmo', '.......ohHo...odo.', '......ohHo....ommo', '.....ohHo.....odmm',
+     '....ohHo.......oom', '...ohHo..........o', '..ohHo............', '.ohHo.............', 'oHHo..............', '.oo...............']},
   {id:'antler', name:'Antler Pick', desc:'Stone Age flint miners dug with red-deer antlers. Now so can you.', req:{type:'depth', n:470}},
   {id:'hammer', name:'Mjölnir', desc:'Thor\'s hammer. Not technically a digging tool. Works anyway.', req:{type:'perfect', n:3}},
-  {id:'excalibur', name:'Excalibur', desc:'Pulled from the stone, and now going back into the ground.', req:{type:'legend', n:5}}
+  {id:'excalibur', name:'Excalibur', desc:'Pulled from the stone, and now going back into the ground.', req:{type:'legend', n:5},
+   ipal:{y:'#ffd84a', Y:'#d79a1e', b:'#3a6fd8', B:'#2a4f9e', r:'#e04848', s:'#f2f6f7', m:'#aab4ba'},
+   icon:['................o.', '...............oso', '..............osmo', '.............osmo.', '............osmo..', '...........osmo...',
+     '..........osmo....', '.........osmo.....', '..oo....osmo......', '.oyYo..osmo.......', '..oyYoosmo........', '...oyYsmo.........',
+     '....ormo..........', '...obBYYo.........', '..obBooYYo........', '.obBo..oYYo.......', 'oyYo....oo........', '.oo...............']}
 ];
 // Find effects (Spec 25): what bursts out when you dig up something rare. Confetti is the original (only on tier 6);
 // the others play from tier 4 (Relic) and grow with the tier. The icon is only for the wardrobe.
@@ -1840,27 +1849,29 @@ const Scene = (function(){
       for (let k=0;k<w;k++){ const x = sR + 2 + k; ctx.fillStyle = h2(x, r, 8) < 0.2 ? hc[1] : (r === mh - 1 || k === w - 1 ? hc[2] : hc[0]); ctx.fillRect(x, y, 1, 1); }
     }
   }
-  /* ---------- the pet (Spec 24): next to the digger at camp, at the rim of the shaft while digging, hops on a find ---------- */
-  function petSpot(w){ return depth > 0.5 || job ? sL - 2 - w : cx - 8 - w; }
+  /* ---------- the pet (Spec 24): next to the digger at camp, at the rim of the shaft while digging, hops on a find ----------
+     It keeps to the right of the digger and faces left, towards the digger or down the shaft (Spec 28): on the left
+     it stood in front of the supply crate and the trophy on it. */
+  function petSpot(){ return depth > 0.5 || job ? sR + 2 : cx + 7; }
   function updatePet(dt){
     if (!pet) return;
-    const to = petSpot(pet.frames[0][0].length);
+    const to = petSpot();
     if (petX == null || Math.abs(to - petX) < 0.5) petX = to;
     else petX += Math.sign(to - petX) * Math.min(Math.abs(to - petX), 26 * dt);
   }
   function petHop(tier){
     if (!pet || tier <= 0) return;
     petHopT = t; petHops = tier >= 5 ? 3 : tier >= 3 ? 2 : 1;
-    if (tier >= 4 && petX != null) emit({type:'heart', x: petX + pet.frames[0][0].length - 4, y: -pet.frames[0].length - 2, vx: 0, vy: -9, g: 0, life: 1.3, size: 1, col: '#e04848'});
+    if (tier >= 4 && petX != null) emit({type:'heart', x: petX + 3, y: -pet.frames[0].length - 2, vx: 0, vy: -9, g: 0, life: 1.3, size: 1, col: '#e04848'});
   }
   function drawPet(camR){
     if (!pet || petX == null) return;
     const gy = -camR; if (gy < -2 || gy > H + 14) return;
-    const to = petSpot(pet.frames[0][0].length), moving = Math.abs(to - petX) >= 0.5;
+    const to = petSpot(), moving = Math.abs(to - petX) >= 0.5;
     const hk = (t - petHopT) / 0.3, hopping = hk >= 0 && hk < petHops;
     const wag = (t % 4) < 1.2 && Math.floor(t * 5) % 2 === 1;   // wags in short bursts, not all the time
     let rows = pet.frames[(moving ? Math.floor(t * 8) % 2 === 1 : hopping || wag) ? 1 : 0];
-    if (moving && to < petX) rows = rows.map(r => r.split('').reverse().join(''));   // walks to the left facing left
+    if (!moving || to < petX) rows = rows.map(r => r.split('').reverse().join(''));   // faces left, except while walking right
     const dy = hopping ? -Math.round(Math.sin((hk % 1) * Math.PI) * 4) : 0;
     stamp(ctx, rows, petPal, Math.round(petX), gy - rows.length + dy);
   }
@@ -2118,7 +2129,7 @@ const Scene = (function(){
         const top = SKY + 4 - c2.height;
         ctx.drawImage(off, 0, top, W, c2.height, 0, 0, W, c2.height);
         const pp = PETS.find(x => x.id === petId);
-        if (pp && pp.frames){ const rows = pp.frames[0]; stamp(ctx, rows, Object.assign({o: PAL.o}, pp.pal), cx - 8 - rows[0].length, SKY - top - rows.length); }
+        if (pp && pp.frames){ const rows = pp.frames[0].map(r => r.split('').reverse().join('')); stamp(ctx, rows, Object.assign({o: PAL.o}, pp.pal), cx + 7, SKY - top - rows.length); }
         skin = skinById(skinId); tool = toolId || 'spade'; pose = P.idle; blink = 1; sweatT = -99; exclT = -99;
         drawRig(charX(), SKY - top);
       } finally { [ctx, site, skin, tool, pose, blink, sweatT, exclT, lampPos, W, cx, sL, sR, off, stars] = keep; }
@@ -2129,7 +2140,9 @@ const Scene = (function(){
       try{
         ctx = c2.getContext('2d'); ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, c2.width, c2.height);
         skin = SKINS[0]; tool = id;
-        drawTool([3, c2.height - 4], -45, false, ERAS[0].c);
+        const tl = TOOLS.find(x => x.id === id);
+        if (tl && tl.icon) stamp(ctx, tl.icon, Object.assign({o: PAL.o}, tl.ipal), (c2.width - tl.icon[0].length) >> 1, (c2.height - tl.icon.length) >> 1);
+        else drawTool([3, c2.height - 4], -45, false, ERAS[0].c);
       } finally { [ctx, skin, tool] = keep; }
     },
     // force a time of day (tests); null goes back to the clock
@@ -2584,7 +2597,7 @@ function openMuseum(){
 }
 
 /* ---------- wardrobe: one tab per kind (Spec 23) ---------- */
-let wardTab = 'site';   // the tab stays where the player left it while the page is open
+let wardTab = 'skin';   // the tab stays where the player left it while the page is open
 function showWardTab(tab){
   wardTab = tab;
   document.querySelectorAll('#wardTabs [data-tab]').forEach(b => {

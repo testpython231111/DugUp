@@ -9,6 +9,7 @@ _Eneste kontekstfil som oppdateres kontinuerlig. Oppdater før og etter hver arb
 _Ingenting._
 
 ## Completed
+- [x] 2026-11-30: **Spec 28 — UI-puss.** Kjæledyret står nå til høyre for figuren og vender mot den, og under graving ved høyre kant av sjakten. Før sto det foran kassa med kronetrofeet. Wardrobe åpner på Outfits. Pickaxe og Excalibur har fått håndtegnede ikoner, fordi de roterte ble stykket opp. 49 tester grønne. Headless Edge: alle kjæledyr med trofeet på to bredder, alle fanene i Wardrobe, leiren og museet. Uten kjæledyr er scenen piksel-identisk med før. Ingen konsollfeil. Merget til `main` og pushet 2026-11-30 etter beskjed fra eier.
 - [x] 2026-11-30: **Spec 27 — Seks nye dig sites.** Maya Jungle, Stonehenge, Great Wall, Roman Forum, Haunted Hill og Atlantis, alle åpne fra start. Nye byggeklosser, alle som data:
   - landemerker i horisonten (`far` og `fpal`)
   - landskapene `ridges` (muren følger åsryggene, med vakttårn) og `sea`
