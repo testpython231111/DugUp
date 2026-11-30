@@ -510,6 +510,24 @@ test('rarity: the game itself never calls fetch (no Wikipedia requests while pla
   for (const s of pageScripts(HTML)) assert.ok(!/\bfetch\s*\(/.test(s.code), `${s.name} calls fetch()`);
 });
 
+test('installable app: the manifest, its icons and every file the service worker keeps exist and are published (Spec 34)', () => {
+  const root = ROOT;
+  const man = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
+  assert.ok(man.name && man.short_name && man.start_url === './' && man.display === 'standalone');
+  for (const ic of man.icons){
+    const buf = fs.readFileSync(path.join(root, ic.src)), [w, h] = [buf.readUInt32BE(16), buf.readUInt32BE(20)];
+    assert.equal(w + 'x' + h, ic.sizes, `${ic.src} is ${w}x${h}`);
+  }
+  const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  const core = JSON.parse(sw.match(/const CORE = (\[[\s\S]*?\]);/)[1].replace(/'/g, '"'));
+  for (const f of core) if (f !== './') assert.ok(fs.existsSync(path.join(root, f)), `sw.js keeps ${f}, which does not exist`);
+  for (const s of pageScripts(HTML).filter(s => s.file)) assert.ok(core.includes(s.name), `sw.js does not keep ${s.name}`);
+  assert.match(sw, /url\.origin !== self\.location\.origin/, 'the service worker must leave other sites alone');
+  assert.match(sw, /\/_vercel\//, 'the service worker must leave Vercel Analytics alone');
+  const ignored = fs.readFileSync(path.join(root, '.vercelignore'), 'utf8').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+  for (const f of ['sw.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png']) assert.ok(!ignored.some(i => i.replace(/^\//, '') === f), `${f} is not published`);
+});
+
 /* ---------- reveal summaries (Spec 06) ---------- */
 
 test('summaries: trimSummary strips brackets, keeps one or two sentences and drops useless intros', () => {
@@ -612,7 +630,7 @@ test('dig sites: unique ids, meadow first, valid colours and sprites drawn only 
   const ids = G.SITES.map(s => s.id);
   assert.equal(new Set(ids).size, ids.length, 'two sites share an id');
   assert.equal(ids[0], 'meadow');
-  for (const id of ['yule', 'fjord', 'giza', 'sakura', 'maya', 'henge', 'wall', 'forum', 'haunted', 'atlantis']) assert.ok(ids.includes(id), `${id} is missing`);
+  for (const id of ['yule', 'fjord', 'giza', 'sakura', 'maya', 'henge', 'wall', 'forum', 'haunted', 'atlantis', 'easter', 'lunar']) assert.ok(ids.includes(id), `${id} is missing`);
   const hex = /^#[0-9a-f]{6}$/i;
   const sprite = (s, rows, pal, what, max) => {
     assert.ok(rows.length >= 1 && rows.length <= max, `${s.id}: ${what} is ${rows.length} tall`);
@@ -665,6 +683,22 @@ test('december: Christmas Camp is the default in December only, and a site the p
   assert.equal(g.currentSite(), g.defaultSite(), 'an unknown site falls back to the default');
 });
 
+test('seasons: Easter Meadow from Palm Sunday to Easter Monday, Lantern Festival for 15 days from the Lunar New Year (Spec 35)', () => {
+  const day = (y, m, d) => G.defaultSite(new Date(y, m - 1, d, 9));
+  // Easter Sundays from published tables
+  for (const [y, m, d] of [[2027, 3, 28], [2028, 4, 16], [2029, 4, 1], [2030, 4, 21], [2031, 4, 13], [2032, 3, 28], [2033, 4, 17], [2035, 3, 25], [2038, 4, 25]]){
+    assert.equal(day(y, m, d), 'easter', `Easter ${y}`);
+    const e = new Date(y, m - 1, d, 12);
+    const at = k => { const x = new Date(e); x.setDate(x.getDate() + k); return G.defaultSite(x); };
+    assert.equal(at(-7), 'easter', `Palm Sunday ${y}`); assert.equal(at(1), 'easter', `Easter Monday ${y}`);
+    assert.equal(at(-8), 'meadow', `the day before Palm Sunday ${y}`); assert.equal(at(2), 'meadow', `the Tuesday after Easter ${y}`);
+  }
+  assert.equal(day(2027, 2, 5), 'meadow'); assert.equal(day(2027, 2, 6), 'lunar'); assert.equal(day(2027, 2, 20), 'lunar'); assert.equal(day(2027, 2, 21), 'meadow');
+  assert.equal(day(2031, 1, 23), 'lunar', 'a New Year in January');
+  assert.equal(day(2040, 2, 12), 'meadow', 'after the table there is no Lantern Festival default');
+  assert.equal(day(2027, 12, 1), 'yule');
+});
+
 test('december: only a dig saved under a December date unlocks Father Christmas (Spec 22)', () => {
   const g = loadGame(HTML);
   const res = { mode: 'daily', score: 10, rows: [{ tier: 1, pts: 10 }] };
@@ -676,11 +710,49 @@ test('december: only a dig saved under a December date unlocks Father Christmas 
   assert.ok(g.unlockedIds().includes('santa'), 'a December dig did not unlock it');
 });
 
-test('goals: every goal type has a text and is counted by goalHave (Spec 22–23)', () => {
-  assert.deepEqual([...G.GOALS].sort(), ['december', 'depth', 'digs', 'legend', 'museum', 'perfect', 'streak']);
-  const pr = { st: { digs: 1, streak: 2, bestStreak: 3, maxDepth: 4, perfect: 5 }, museum: 6, legend: 7, december: 8 };
-  const want = { digs: 1, streak: 3, depth: 4, perfect: 5, museum: 6, legend: 7, december: 8 };
+test('goals: every goal type has a text and is counted by goalHave (Spec 22–23, 29)', () => {
+  assert.deepEqual([...G.GOALS].sort(), ['badges', 'cats', 'december', 'depth', 'digs', 'legend', 'museum', 'perfect', 'streak', 'tiers', 'total']);
+  const pr = { st: { digs: 1, streak: 2, bestStreak: 3, maxDepth: 4, perfect: 5 }, museum: 6, legend: 7, december: 8, total: 9, tiers: 10, cats: 11, badges: 12 };
+  const want = { digs: 1, streak: 3, depth: 4, perfect: 5, museum: 6, legend: 7, december: 8, total: 9, tiers: 10, cats: 11, badges: 12 };
   for (const type of G.GOALS) assert.equal(G.goalHave({ type, n: 1 }, pr), want[type], type);
+});
+
+test('badges: unique ids, goals the game knows (never a badge goal) and emblems that fit the medal (Spec 29)', () => {
+  const ids = G.BADGES.map(b => b.id);
+  assert.equal(new Set(ids).size, ids.length, 'two badges share an id');
+  assert.ok(ids.length >= 12, 'too few badges');
+  for (const b of G.BADGES){
+    assert.ok(b.name && b.desc && !/[<>]/.test(b.name + b.desc), `${b.id}: name and description`);
+    assert.ok(b.req && G.GOALS.includes(b.req.type) && b.req.n >= 1, `${b.id}: goal`);
+    assert.notEqual(b.req.type, 'badges', `${b.id}: a badge goal would count itself`);
+    if (b.req.type === 'depth') assert.ok(b.req.n <= 7 * 100, `${b.id}: deeper than a perfect dig can reach`);
+    if (b.req.type === 'tiers') assert.ok(b.req.n <= 6, `${b.id}: more rarities than there are`);
+    if (b.req.type === 'cats') assert.ok(b.req.n <= new Set(G.PROMPTS.filter(p => !G.PRACTICE_IDS.includes(p.id)).map(p => p.cat)).size, `${b.id}: more categories than there are`);
+    assert.ok(G.MEDAL[b.metal], `${b.id}: metal`);
+    const rows = G.SPR[b.emb];
+    assert.ok(rows && rows.length <= 8 && rows[0].length <= 9, `${b.id}: emblem "${b.emb}" missing or too big`);
+  }
+});
+
+test('badges: total depth, rarities and categories come from saved digs and the museum; practice never counts (Spec 29)', () => {
+  const g = loadGame(HTML);
+  assert.equal(g.progress().badges, 0, 'a new player has no badges');
+  g.localStorage.setItem('dugup:stats', JSON.stringify({ digs: 1, streak: 1, bestStreak: 1, maxDepth: 600, perfect: 0 }));
+  g.localStorage.setItem('dugup:daily:2026-11-28', JSON.stringify({ mode: 'daily', score: 600, rows: [] }));
+  g.localStorage.setItem('dugup:daily:2026-11-29', JSON.stringify({ mode: 'archive', score: 450, rows: [] }));
+  g.localStorage.setItem('dugup:daily:2026-11-30', JSON.stringify({ mode: 'daily', score: 'x', rows: [] }));
+  g.localStorage.setItem('dugup:practice', JSON.stringify({ score: 999 }));
+  const cat = id => G.PROMPTS.find(p => p.id === id).cat;
+  const find = (p, t) => ({ t, p, q: 'q', w: 'w', a: p + t, n: 1 });
+  const museum = { a: find('rome', 1), b: find('rome', 6), c: find('pharaoh', 3), d: find('nope-gone', 5) };
+  g.localStorage.setItem('dugup:museum', JSON.stringify(museum));
+  const pr = g.progress();
+  assert.equal(pr.total, 1050, 'total depth');
+  assert.equal(pr.tiers, 4, 'rarities');
+  assert.equal(pr.cats, new Set([cat('rome'), cat('pharaoh')]).size, 'categories (an unknown prompt is skipped)');
+  const got = [...g.unlockedKeys()].filter(k => k.startsWith('badge:')).sort();
+  assert.deepEqual(got, ['badge:deep', 'badge:first', 'badge:fossil', 'badge:km']);
+  assert.equal(pr.badges, 4);
 });
 
 test('tools: unique ids, the spade first and free, and goals the game knows (Spec 23)', () => {
@@ -789,6 +861,38 @@ test('effects: an effect that is not unlocked gives confetti, and the choice is 
   assert.ok(g.unlockedKeys().includes('fx:fireworks') && !g.unlockedKeys().includes('fx:goldrain'));
   assert.equal(G.decodeBackup(G.encodeBackup({ 'dugup:fx': 'goldrain' }))['dugup:fx'], 'goldrain');
   assert.ok(!('dugup:fx' in G.decodeBackup(G.encodeBackup({ 'dugup:fx': ['x'], 'dugup:skin': 'miner' }))));
+});
+
+test('camp decorations: "Plain Camp" first and free, badge goals that can be reached, and a fallback when locked (Spec 30)', () => {
+  const ids = G.DECOS.map(d => d.id);
+  assert.equal(new Set(ids).size, ids.length, 'two decorations share an id');
+  assert.equal(ids[0], 'none'); assert.equal(G.DECOS[0].req, null);
+  for (const d of G.DECOS.slice(1)){
+    assert.ok(d.name && d.desc, `${d.id}: name and description`);
+    assert.ok(d.req.type === 'badges' && d.req.n >= 1 && d.req.n <= G.BADGES.length, `${d.id}: goal`);
+  }
+  const g = loadGame(HTML);
+  g.localStorage.setItem('dugup:stats', JSON.stringify({ digs: 10, streak: 7, bestStreak: 7, maxDepth: 100, perfect: 0 }));
+  assert.equal(g.progress().badges, 3, 'First Dig, Regular and Seven Days');
+  for (const [stored, want] of [['bunting', 'bunting'], ['campfire', 'none'], ['disco', 'none']]){
+    g.localStorage.setItem('dugup:deco', JSON.stringify(stored)); assert.equal(g.currentOf('deco'), want, stored);
+  }
+  assert.equal(G.decodeBackup(G.encodeBackup({ 'dugup:deco': 'lanterns' }))['dugup:deco'], 'lanterns');
+  assert.ok(!('dugup:deco' in G.decodeBackup(G.encodeBackup({ 'dugup:deco': 3, 'dugup:skin': 'miner' }))));
+});
+
+test('stats: categories count every prompt dug and every hit, best rate first, and skip rows without a category (Spec 33)', () => {
+  const row = (cat, tier) => ({ cat, tier, pts: 0 });
+  const digs = [{ key: 'a', res: { score: 0, rows: [row('Rulers', 1), row('Rulers', 0), row('Asia', 6), row(undefined, 3)] } },
+                { key: 'b', res: { score: 0, rows: [row('Rulers', 0), row('Places', 0), null] } }];
+  const got = [...G.catStats(digs)].map(c => c.cat + ' ' + c.hit + '/' + c.n);
+  assert.deepEqual(got, ['Asia 1/1', 'Rulers 1/3', 'Places 0/1']);
+});
+
+test('share picture: the pixel font has every character the card writes (Spec 31)', () => {
+  for (const [ch, bits] of Object.entries(G.FONT)) assert.match(bits, /^[01]{15}$/, `glyph "${ch}"`);
+  const text = 'DUG UP DIG 0123456789 PRACTICE DUGUP.EU 700M';
+  for (const ch of text) assert.ok(G.FONT[ch], `"${ch}" is missing from FONT`);
 });
 
 test('trophy: every tier with finds has a small sprite that fits on the crate (Spec 26)', () => {

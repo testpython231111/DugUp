@@ -30,14 +30,17 @@ Dug Up is a daily history trivia game in cosy pixel art. You get seven prompts a
 
 - **150 prompts and over 11,000 accepted answers.** They cover the ancient world, rulers, wars, empires, Asia, art, science, exploration, myths, rogues and curiosities from around the world.
 - **A new dig every day.** Prompts don't repeat until all the daily ones have been used.
-- **Past digs.** Missed a day? The last week of digs stays open. Late digs don't count toward your streak.
+- **Past digs.** Missed a day? Every dig since Dig #1 stays open in a calendar, one month at a time. Late digs don't count toward your streak.
 - **Practice dig.** The same seven prompts every time, kept out of the daily rotation so practice never spoils a real dig. Practice doesn't count toward the museum or outfits.
 - **Learn as you dig.** Dig up something rare and the reveal shows a sentence or two about it from Wikipedia, with a link to read more.
 - **Museum.** Every real answer you dig up gets a place on your shelves, sorted by rarity. Your best find is put on display on the supply crate at camp.
-- **Wardrobe.** Unlock outfits by playing: Miner, Legionary, Historically Inaccurate Viking, Pharaoh, Knight, Gentleman Antiquarian, Dino Suit, Royal, Aviator, Samurai, Monk, Pirate and Golden Digger. Father Christmas can only be unlocked by playing a dig in December. Tools unlock the same way: Trowel, Pickaxe, Antler Pick, Mjölnir and Excalibur, besides the trusty spade. Pets keep you company at camp and cheer when you find something: a dog, a temple cat, a raven and a baby dino. Rare finds can set off fireworks, a rain of gold or lightning instead of the classic confetti. The wardrobe also has eleven dig sites for the camp, all open from the start: Meadow, Christmas Camp, Viking Fjord, Giza, Cherry Blossom, Maya Jungle, Stonehenge, Great Wall, Roman Forum, Haunted Hill and Atlantis. In December the camp moves to Christmas Camp, unless you have picked a site yourself.
+- **Wardrobe.** Unlock outfits by playing: Miner, Legionary, Historically Inaccurate Viking, Pharaoh, Knight, Gentleman Antiquarian, Dino Suit, Royal, Aviator, Samurai, Monk, Pirate and Golden Digger. Father Christmas can only be unlocked by playing a dig in December. Tools unlock the same way: Trowel, Pickaxe, Antler Pick, Mjölnir and Excalibur, besides the trusty spade. Pets keep you company at camp and cheer when you find something: a dog, a temple cat, a raven and a baby dino. Rare finds can set off fireworks, a rain of gold or lightning instead of the classic confetti. The wardrobe also has thirteen dig sites for the camp, all open from the start: Meadow, Christmas Camp, Viking Fjord, Giza, Cherry Blossom, Maya Jungle, Stonehenge, Great Wall, Roman Forum, Haunted Hill, Atlantis, Easter Meadow and Lantern Festival. In December the camp moves to Christmas Camp, around Easter to Easter Meadow and for the Lunar New Year to Lantern Festival, unless you have picked a site yourself. Badges unlock decorations for the camp: bunting, paper lanterns and a campfire.
 - **Forgiving answers.** The game accepts small typos, alternative names, and Roman or Arabic numerals (Henry VIII = Henry 8). It warns you if your answer is ambiguous and explains near misses.
-- **Streaks and stats.** Day streak, deepest dig and total digs.
+- **Badges.** Sixteen badges to collect, from First Dig to Ten Kilometres, worked out from your own digs and museum.
+- **Streaks and stats.** Day streak, deepest dig and total digs at camp, and a Stats screen with your depth over the last 30 days, your finds by rarity and your best categories.
+- **Share picture.** Share your result as a picture of your digger down the shaft with your seven finds, or save it as a png.
 - **Backup.** Copy all your progress as one code, and paste it on another phone or browser, or after clearing your browser.
+- **Install it.** Add Dug Up to your home screen and it opens like an app, and starts even without a network.
 - Hand-built pixel art and animation, plus synthesized sound effects that you can mute.
 
 ## How rarity works
@@ -46,7 +49,7 @@ Each answer is ranked by how often its Wikipedia article was read over 60 days, 
 
 ## Tech
 
-- **Plain static files** with no framework, no build step and no dependencies: `index.html` (markup), `css/style.css`, `js/data/prompts.js` (all prompts and answers, plus the daily rotation), `js/data/rarity.js` and `js/data/summaries.js` (generated from Wikipedia once a month) and `js/app.js` (the game). Opening `index.html` straight from disk works too. Graphics are drawn on `<canvas>`, sound uses the Web Audio API, and the font is [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans).
+- **Plain static files** with no framework, no build step and no dependencies: `index.html` (markup), `css/style.css`, `js/data/prompts.js` (all prompts and answers, plus the daily rotation), `js/data/rarity.js` and `js/data/summaries.js` (generated from Wikipedia once a month) and `js/app.js` (the game), plus `manifest.webmanifest` and `sw.js` for installing it (the service worker always tries the network first and only uses its copy offline). Opening `index.html` straight from disk works too. Graphics are drawn on `<canvas>`, sound uses the Web Audio API, and the font is [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans).
 - **Hosting:** GitHub → [Vercel](https://vercel.com). Every push to `main` deploys automatically.
 - **Wikipedia data:** page views and article intros from the [Wikipedia API](https://www.mediawiki.org/wiki/API:Main_page), fetched monthly by `tools/rarity.mjs` and `tools/summaries.mjs`. The game itself never calls Wikipedia.
 - **Tools** (`tools/`, Node.js 20+, no dependencies): `check.mjs` (the checks and rotation commands), `rarity.mjs`, `summaries.mjs`, `match-bench.mjs` (measures answer matching), `suggest-answers.mjs` (suggests answers from Wikipedia), and `load-game.mjs`, which loads the page in Node for the others.
@@ -95,7 +98,7 @@ Then run `node tools/summaries.mjs` (about four minutes, and always after `rarit
 
 ## Privacy
 
-Your progress (streak, stats, museum, outfit, dig site and past results) is stored only in your own browser, in `localStorage`. There are no accounts and no cookies. Clearing your browser data resets your progress, so use **Backup** at camp to keep a copy.
+Your progress (streak, stats, museum, outfit, dig site, camp and past results) is stored only in your own browser, in `localStorage`. There are no accounts and no cookies. Clearing your browser data resets your progress, so use **Backup** at camp to keep a copy.
 
 ## Credits and licences
 

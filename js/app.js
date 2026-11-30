@@ -388,6 +388,34 @@ const PETS = [
    frames:[['.....oooo...', '....ojjjjo..', '....ojwKjjo.', '....ojjjjjjo', '.....oJjnnoo', 'o....ojjo...', 'jo..ojjjjo..', 'ojoojjjnnjo.', '.ojjjjjnnjo.', '..oJoooJoo..'],
            ['.....oooo...', '....ojjjjo..', '....ojwKjjo.', '....ojjjjjjo', '.....oJjnnoo', '.....ojjo...', '....ojjjjo..', 'ooooojjnnjo.', 'jjjjjjjnnjo.', '..oJoooJoo..']]}
 ];
+// Badges (Spec 29): goals to collect, worked out from what is already stored. The picture is a medal in one of
+// three metals (MEDAL) with a sprite from SPR as its emblem, at most 9×8 so it fits inside the disc.
+const BADGES = [
+  {id:'first',     name:'First Dig',      desc:'Every dig site starts with one hole.', req:{type:'digs', n:1}, metal:'bronze', emb:'soilM'},
+  {id:'regular',   name:'Regular',        desc:'Ten digs. The spade knows your hands by now.', req:{type:'digs', n:10}, metal:'bronze', emb:'shardM'},
+  {id:'veteran',   name:'Veteran',        desc:'Fifty digs and still curious.', req:{type:'digs', n:50}, metal:'silver', emb:'coinM'},
+  {id:'centurion', name:'Centurion',      desc:'A hundred digs. Rome would give you a legion.', req:{type:'digs', n:100}, metal:'gold', emb:'sword'},
+  {id:'week',      name:'Seven Days',     desc:'A whole week without missing a dig.', req:{type:'streak', n:7}, metal:'bronze', emb:'lantern'},
+  {id:'month',     name:'Thirty Days',    desc:'A month of digs in a row. The lantern never went out.', req:{type:'streak', n:30}, metal:'gold', emb:'lantern'},
+  {id:'deep',      name:'Deep Digger',    desc:'Down past the Romans in a single dig.', req:{type:'depth', n:400}, metal:'silver', emb:'amphora'},
+  {id:'fossil',    name:'Fossil Hunter',  desc:'All the way down to the fossil beds in one go.', req:{type:'depth', n:580}, metal:'gold', emb:'ammonite'},
+  {id:'flawless',  name:'Flawless',       desc:'Something found on all seven prompts.', req:{type:'perfect', n:1}, metal:'silver', emb:'relicM'},
+  {id:'collector', name:'Collector',      desc:'Fifty finds on your shelves.', req:{type:'museum', n:50}, metal:'bronze', emb:'scrollM'},
+  {id:'curator',   name:'Curator',        desc:'Two hundred and fifty finds. You need a bigger museum.', req:{type:'museum', n:250}, metal:'gold', emb:'scrollM'},
+  {id:'fullset',   name:'Full Set',       desc:'One find of every rarity, from Topsoil to Forgotten by History.', req:{type:'tiers', n:6}, metal:'silver', emb:'crownM'},
+  {id:'legend',    name:'Legend Hunter',  desc:'Ten finds that history forgot. You did not.', req:{type:'legend', n:10}, metal:'gold', emb:'crownM'},
+  {id:'polymath',  name:'Polymath',       desc:'Finds from ten different corners of history.', req:{type:'cats', n:10}, metal:'silver', emb:'gear'},
+  {id:'km',        name:'Kilometre Down', desc:'A thousand metres dug, all told.', req:{type:'total', n:1000}, metal:'bronze', emb:'bone'},
+  {id:'tenkm',     name:'Ten Kilometres', desc:'Ten thousand metres. You could have dug to the bottom of the sea.', req:{type:'total', n:10000}, metal:'gold', emb:'skull'}
+];
+const MEDAL = {bronze:['#d08a4a', '#9a5a2a', '#f2c08a'], silver:['#c9ced2', '#8f9ca3', '#f6f8f9'], gold:['#ffd84a', '#d79a1e', '#fff6c9']};
+// Camp decorations (Spec 30), unlocked by badges. The Scene draws them (drawDeco), so the data is only names and goals.
+const DECOS = [
+  {id:'none', name:'Plain Camp', desc:'Just the tent and the supply crate.', req:null},
+  {id:'bunting', name:'Bunting', desc:'Little flags on the tent ropes. Every dig is a festival.', req:{type:'badges', n:3}},
+  {id:'lanterns', name:'Paper Lanterns', desc:'Red lanterns on the tent ropes. They glow when the sun goes down.', req:{type:'badges', n:6}},
+  {id:'campfire', name:'Campfire', desc:'Somewhere warm to sit after a long day underground.', req:{type:'badges', n:9}}
+];
 const REQ_TEXT = {
   digs: n => 'Play ' + n + ' digs',
   streak: n => 'Keep a ' + n + '-day streak',
@@ -395,7 +423,12 @@ const REQ_TEXT = {
   depth: n => 'Dig ' + n + ' m deep in one go',
   perfect: () => 'Find something on all 7 prompts in one dig',
   december: () => 'Only in December: play a dig that month',
-  legend: n => 'Put ' + n + ' Forgotten by History finds in your museum'
+  legend: n => 'Put ' + n + ' Forgotten by History finds in your museum',
+  // Spec 29
+  total: n => 'Dig ' + n.toLocaleString('en-US') + ' m in total',
+  tiers: () => 'Find something of every rarity',
+  cats: n => 'Find something in ' + n + ' categories',
+  badges: n => 'Earn ' + n + ' badges'
 };
 function skinById(id){ return SKINS.find(s => s.id === id) || SKINS[0]; }
 const skinCache = {};
@@ -540,6 +573,28 @@ const SITES = [
    props:[
      ['..aaa..', '..a.A..', '..aaA..', 'aaaaaAA', '...aA..', '...aA..', 'a..aA.A', 'aa.aAAA', '.aaaAA.'],
      ['.T.T.', 'TtttT', '.ttt.', 'ttttT', 'tttTT', 'ttTTT', '.tTT.', '..T..']
+   ]},
+  // Spec 35: two seasonal camps, the default for a few days a year (defaultSite), and open all year like the rest
+  {id:'easter', name:'Easter Meadow', desc:'Pastel hills, blossom on the trees and a basket of painted eggs. The rabbit says it found them.',
+   land:'hills', hills:['#b5dd95', '#cdeeb0', '#8cc56a', '#a6d880'], ground:['#9be05a', '#74c43a', '#58a032'],
+   tree:'sakura', treeCols:['#fbe3ee', '#ffffff', '#e8b4c8', '#5a3a20'], tent:['#ef9ab8', '#d77fa0'], flag:'#ffd84a',
+   flowers:['#ffd84a', '#fff6dc', '#b9a0e8', '#ef7fa0'],
+   ppal:{w:'#f6f2ea', W:'#cfc6b4', k:'#2b1a10', p:'#ef9ab0', u:'#7fc4f0', y:'#ffd84a', q:'#ef7fa0', b:'#c98d4c', B:'#7a5134'},
+   props:[
+     ['.w.w...', '.wpwp..', '.w.w...', '.www...', 'wkwwww.', 'pwwwwwW', '.wwwwwW', '.wWwwW.'],
+     ['..u..y..q..', '.uwuywyqwq.', '.uuuyyyqqq.', 'BbbbbbbbbbB', '.bBbBbBbBb.', '.bbbbbbbbb.', '..BBBBBBB..']
+   ]},
+  {id:'lunar', name:'Lantern Festival', desc:'Red lanterns, plum blossom and a pagoda on the hill. Firecrackers scare off the bad luck.',
+   land:'hills', hills:['#a9b98a', '#c3cfa0', '#8aa85f', '#a0bf72'], ground:['#a7c95a', '#86b041', '#6a9133'],
+   tree:'sakura', treeCols:['#e86a8a', '#ffb0c4', '#b04a6a', '#4a2e22'], tent:['#c8442f', '#9e3326'], flag:'#ffd84a', fall:'petals',
+   flowers:['#e04848', '#ffd84a'],
+   fpal:{a:'#8f7a8c', b:'#c4a4a0', c:'#7a5a62'},
+   far:[{x:15, y:2, rows:['.......a.......', '.......a.......', '....aaaaaaa....', '...a.aaaaa.a...', '.....bbbbb.....', '.....bcbcb.....', '..aaaaaaaaaaa..', '.a.aaaaaaaaa.a.',
+     '....bbbbbbb....', '....bcbbbcb....', '....bbbbbbb....', 'aaaaaaaaaaaaaaa', '.aaaaaaaaaaaaa.', '...bbbbbbbbb...', '...bcbbcbbcb...', '...bbbbbbbbb...', '...bbbbbbbbb...']}],
+   ppal:{b:'#5a3a20', K:'#2b1a10', r:'#e04848', R:'#a02a2a', y:'#ffd84a', g:'#7a9a3a'},
+   props:[
+     ['bbbbbb.', 'b...K..', 'b..rrr.', 'b.rryrR', 'b.ryyrR', 'b.rrrRR', 'b..rRR.', 'b...K..', 'b......', 'b......', 'b......', 'bb.....'],
+     ['g.....', 'gggg..', 'g..K..', 'g.rr..', 'g.rR..', 'g..rr.', 'g..rR.', 'g.rr..', 'g.rR..', 'g..y..', 'g.....', 'gg....']
    ]}
 ];
 // Trees added in Spec 27, drawn from the site's treeCols: a leaves (or bare wood), b light, c trunk, d shade
@@ -1134,6 +1189,7 @@ const Scene = (function(){
   let site = SITES[0], fall = [];
   let pet = null, petPal = null, petX = null, petHopT = -9, petHops = 0;
   let trophy = 0;   // tier of the best find in the museum, shown on the crate (Spec 26); 0 = none
+  let deco = 'none', fireAt = null, decoLights = [];   // camp decoration (Spec 30): where the fire and the lanterns are, set by drawCamp
   const hooks = {impact(){}, toss(){}, clonk(){}, find(){}};
   // soil colours of an era; a site may recolour a layer (Giza's sandy topsoil)
   const ecol = e => (site.soil && site.soil[ERAS.indexOf(e)]) || e.c;
@@ -1789,12 +1845,63 @@ const Scene = (function(){
     }
     // props: left of the tent first, then right of the sign, so they never cover the shaft, the sign or the digger
     let left = tx - 2, right = sx + bw + 2;
+    fireAt = null; decoLights = [];
+    if (deco === 'bunting' || deco === 'lanterns'){
+      // two ropes from the tent pole (below the flag) down to pegs on both sides of the tent; the crate starts at tx + 21
+      const ropes = [[apex, base - th - 1, tx - 2, base - 1], [apex, base - th - 1, tx + 20, base - 1]];
+      const cols = ['#e04848', '#ffd84a', '#4aa3df', '#6abe30'];
+      ropes.forEach(([x0, y0, x1, y1], side) => {
+        const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+        for (let k=0;k<=n;k++){
+          const x = Math.round(x0 + (x1 - x0) * k / n), y = Math.round(y0 + (y1 - y0) * k / n);
+          g.fillStyle = '#e8d8b0'; g.fillRect(x, y, 1, 1);
+          if (k < 2 || k > n - 2) continue;
+          if (deco === 'bunting' && k % 3 === 0){
+            g.fillStyle = cols[(k / 3 + side) % cols.length]; g.fillRect(x, y + 1, 2, 1); g.fillRect(x + (side ? 0 : 1), y + 2, 1, 1);
+          } else if (deco === 'lanterns' && k % 5 === 2){
+            g.fillStyle = '#5a3a20'; g.fillRect(x, y + 1, 2, 1);
+            g.fillStyle = '#e04848'; g.fillRect(x, y + 2, 2, 2); g.fillStyle = '#ffcf6a'; g.fillRect(x, y + 2, 1, 1);
+            g.fillStyle = '#a02a2a'; g.fillRect(x + 1, y + 3, 1, 1);
+            decoLights.push([x + 1, y + 3]);
+          }
+        }
+      });
+    }
+    if (deco === 'campfire'){
+      // stones and two crossed logs; the flames are drawn every frame (drawFire). It takes the first place left of the tent.
+      const w = 7, at = left - w >= 1 ? left - w : right + w <= W - 2 ? right : -1;
+      if (at >= 0){
+        if (at < tx) left -= w + 3; else right += w + 3;
+        stamp(g, ['.BbbbB.', 'xBbBbBx', 'zxXxXxz'], {b: '#9a6a44', B: '#5a3a20', x: '#9aa0a6', X: '#6b7177', z: '#c9ced2'}, at, base - 3);
+        fireAt = [at + 1, base - 3];
+      }
+    }
     (site.props || []).forEach((rows, i) => {
       const w = rows[0].length, y = base - rows.length;
       const fitL = left - w >= 1, fitR = right + w <= W - 2;
       if (fitL && (i % 2 === 0 || !fitR)){ stamp(g, rows, site.ppal, left - w, y); left -= w + 3; }
       else if (fitR){ stamp(g, rows, site.ppal, right, y); right += w + 3; }
     });
+  }
+
+  // the campfire's flames (Spec 30): two frames over the logs at (x, y), the top of the logs on screen
+  const FLAMES = [['..w..', '.yw..', '.yfy.', 'yffry', 'rfrfr'], ['...w.', '..wy.', '.yfy.', 'yfffy', 'rffrr']];
+  const FLAME_PAL = {w: '#fff6c9', y: '#ffd84a', f: '#ff9a3c', r: '#e04848'};
+  function drawFire(g, x, y, frame){ const rows = FLAMES[frame % 2]; stamp(g, rows, FLAME_PAL, x, y - rows.length + 1); }
+  // flames and night glow for the decoration, every frame; y in the static layer is SKY-based, on screen it is - SKY - camR
+  function drawDecoLive(camR, glow){
+    const oy = -SKY - camR;
+    if (fireAt && !glow){
+      drawFire(ctx, fireAt[0], fireAt[1] + oy, Math.floor(t * 6) + (Math.floor(t * 2.3) % 3 === 0 ? 1 : 0));
+      if (Math.floor(t * 3) % 4 === 0){ ctx.fillStyle = '#ffb347'; ctx.fillRect(fireAt[0] + 2 + (Math.floor(t * 7) % 3) - 1, fireAt[1] + oy - 6 - Math.floor((t * 9) % 4), 1, 1); }
+    }
+    if (!glow || !PH.lights) return;
+    const lights = decoLights.map(p => [p[0], p[1], 6, 0.3]).concat(fireAt ? [[fireAt[0] + 2, fireAt[1] - 2, 16, 0.38]] : []);
+    for (const [x, y0, r, a] of lights){
+      const y = y0 + oy; if (y < -r || y > H + r) continue;
+      const gl = ctx.createRadialGradient(x, y, 1, x, y, r); gl.addColorStop(0, 'rgba(255,196,110,' + a + ')'); gl.addColorStop(1, 'rgba(255,196,110,0)');
+      ctx.fillStyle = gl; ctx.fillRect(x - r - 1, y - r - 1, r * 2 + 2, r * 2 + 2);
+    }
   }
 
   /* ---------- per-frame drawing ---------- */
@@ -1963,6 +2070,7 @@ const Scene = (function(){
         if (k < 0.08 || k > 0.28) ctx.fillRect(gx, gy, 1, 1); else { ctx.fillRect(gx - 1, gy, 3, 1); ctx.fillRect(gx, gy - 1, 1, 3); }
       }
     }
+    if (deco !== 'none') drawDecoLive(camR, false);
     drawShaft(camR, feet);
     drawHeap(camR);
     drawPet(camR);
@@ -1981,6 +2089,7 @@ const Scene = (function(){
         const tx = Math.max(3, cx - 46) + 9, ty = -camR - 3;
         const gl = ctx.createRadialGradient(tx, ty, 1, tx, ty, 14); gl.addColorStop(0, 'rgba(255,196,110,0.32)'); gl.addColorStop(1, 'rgba(255,196,110,0)');
         ctx.fillStyle = gl; ctx.fillRect(tx - 15, ty - 15, 30, 30);
+        if (deco !== 'none') drawDecoLive(camR, true);
       }
     }
     if (feet <= 6 && lampPos && PH.lights){
@@ -2120,19 +2229,31 @@ const Scene = (function(){
     setSite(id){ const s = siteById(id); if (s === site) return; site = s; if (off){ build(); initFall(); } },
     site(){ return site.id; },
     // the camp of a site with the digger in front, for the wardrobe; the real scene is put back afterwards
-    previewSite(c2, id, skinId, toolId, petId){
-      const keep = [ctx, site, skin, tool, pose, blink, sweatT, exclT, lampPos, W, cx, sL, sR, off, stars];
+    previewSite(c2, id, skinId, toolId, petId, decoId){
+      const keep = [ctx, site, skin, tool, pose, blink, sweatT, exclT, lampPos, W, cx, sL, sR, off, stars, deco, fireAt, decoLights];
       try{
         W = c2.width; cx = Math.floor(W / 2); sL = cx - 13; sR = cx + 12; site = siteById(id);
+        if (decoId !== undefined) deco = DECOS.some(x => x.id === decoId) ? decoId : 'none';
         build(true);
         ctx = c2.getContext('2d'); ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, W, c2.height);
         const top = SKY + 4 - c2.height;
         ctx.drawImage(off, 0, top, W, c2.height, 0, 0, W, c2.height);
+        if (fireAt) drawFire(ctx, fireAt[0], fireAt[1] - top, 0);
         const pp = PETS.find(x => x.id === petId);
         if (pp && pp.frames){ const rows = pp.frames[0].map(r => r.split('').reverse().join('')); stamp(ctx, rows, Object.assign({o: PAL.o}, pp.pal), cx + 7, SKY - top - rows.length); }
         skin = skinById(skinId); tool = toolId || 'spade'; pose = P.idle; blink = 1; sweatT = -99; exclT = -99;
         drawRig(charX(), SKY - top);
-      } finally { [ctx, site, skin, tool, pose, blink, sweatT, exclT, lampPos, W, cx, sL, sR, off, stars] = keep; }
+      } finally { [ctx, site, skin, tool, pose, blink, sweatT, exclT, lampPos, W, cx, sL, sR, off, stars, deco, fireAt, decoLights] = keep; }
+    },
+    // camp decoration (Spec 30); before init() it is only remembered
+    setDeco(id){ id = DECOS.some(x => x.id === id) ? id : 'none'; if (id === deco) return; deco = id; if (off) build(); },
+    // the tent of the current site with a decoration, cut from a site preview (wardrobe, unlock box)
+    previewDeco(c2, id){
+      const big = document.createElement('canvas'); big.width = 150; big.height = c2.height;
+      this.previewSite(big, site.id, 'explorer', 'spade', 'none', id);
+      const tx = Math.max(3, 75 - 46), g = c2.getContext('2d');
+      g.imageSmoothingEnabled = false; g.clearRect(0, 0, c2.width, c2.height);
+      g.drawImage(big, tx - 12, 0, c2.width, c2.height, 0, 0, c2.width, c2.height);   // from left of the fire to the crate
     },
     // a tool on its own, slanting up to the right like an icon (wardrobe, unlock box)
     previewTool(c2, id){
@@ -2165,7 +2286,7 @@ const Scene = (function(){
 /* =========================================================
    GAME
    ========================================================= */
-const screens = {title: $('screen-title'), play: $('screen-play'), results: $('screen-results'), archive: $('screen-archive'), museum: $('screen-museum'), wardrobe: $('screen-wardrobe'), backup: $('screen-backup')};
+const screens = {title: $('screen-title'), play: $('screen-play'), results: $('screen-results'), archive: $('screen-archive'), museum: $('screen-museum'), wardrobe: $('screen-wardrobe'), backup: $('screen-backup'), badges: $('screen-badges'), stats: $('screen-stats')};
 function show(name){ for (const k in screens) screens[k].classList.toggle('hidden', k !== name); document.body.classList.toggle('playing', name === 'play' || name === 'results'); }
 
 const state = {mode: null, prompts: [], idx: 0, rows: [], score: 0, t0: 0, timer: null, answered: false, revealAt: 0, dayKey: null, dayNum: 0, lastSec: 99, digging: false};
@@ -2196,16 +2317,25 @@ function applyTrophy(){ const b = bestFind(); Scene.setTrophy(b ? b.t : 0); }
 /* ---------- outfits ---------- */
 // What the player has done so far, read once for checking many goals. December digs are counted from the saved
 // results (dugup:daily:YYYY-12-DD), so the December outfit needs no storage of its own (Spec 22).
+// Spec 29 adds the total depth of every saved dig, how many rarities and categories the museum holds, and the
+// number of badges earned. Badges never have a badge goal themselves, so counting them cannot go round in circles.
 function progress(){
-  const m = museumGet(), finds = Object.keys(m);
-  return {st: getStats(), museum: finds.length, legend: finds.filter(k => m[k].t === 6).length,
-    december: store.keys().filter(k => /^dugup:daily:\d{4}-12-\d{2}$/.test(k)).length};
+  const m = museumGet(), finds = Object.keys(m), days = store.keys().filter(k => /^dugup:daily:\d{4}-\d{2}-\d{2}$/.test(k));
+  const tiers = new Set(), cats = new Set();
+  finds.forEach(k => { const e = m[k]; if (!e) return; if (e.t >= 1 && e.t <= 6) tiers.add(e.t); if (PROMPT_BY_ID[e.p]) cats.add(PROMPT_BY_ID[e.p].cat); });
+  const pr = {st: getStats(), museum: finds.length, legend: finds.filter(k => m[k] && m[k].t === 6).length,
+    december: days.filter(k => /-12-\d{2}$/.test(k)).length,
+    total: days.reduce((s, k) => { const v = store.get(k, null); return s + (v && typeof v.score === 'number' && isFinite(v.score) ? v.score : 0); }, 0),
+    tiers: tiers.size, cats: cats.size, badges: 0};
+  pr.badges = BADGES.filter(b => goalMet(b.req, pr)).length;
+  return pr;
 }
 function goalHave(req, pr){
   if (!req) return 0;
   const r = req.type, st = pr.st;
   return r === 'digs' ? st.digs : r === 'streak' ? Math.max(st.bestStreak, st.streak) : r === 'museum' ? pr.museum : r === 'depth' ? st.maxDepth
-    : r === 'perfect' ? st.perfect : r === 'december' ? pr.december : r === 'legend' ? pr.legend : 0;
+    : r === 'perfect' ? st.perfect : r === 'december' ? pr.december : r === 'legend' ? pr.legend
+    : r === 'total' ? pr.total : r === 'tiers' ? pr.tiers : r === 'cats' ? pr.cats : r === 'badges' ? pr.badges : 0;
 }
 function goalMet(req, pr){ return !req || goalHave(req, pr) >= req.n; }
 
@@ -2220,19 +2350,27 @@ const KINDS = {
          w: 16, h: 13, cls: 'pet-pic', on: 'Chosen', use: 'Choose', pic: (cv, id) => Scene.previewPet(cv, id), apply: () => applyPet()},
   // choosing an effect shows it straight away: the digger holds up a Forgotten by History find, the only tier every effect plays on
   fx:   {list: EFFECTS, key: 'dugup:fx', def: 'confetti', word: 'effect', words: 'effects', grid: 'fxGrid', sum: 'fxSummary',
-         w: 15, h: 13, cls: 'fx-pic', on: 'Chosen', use: 'Choose', pic: (cv, id) => Scene.previewEffect(cv, id), apply: () => { applyEffect(); Scene.celebrate(6); }}
+         w: 15, h: 13, cls: 'fx-pic', on: 'Chosen', use: 'Choose', pic: (cv, id) => Scene.previewEffect(cv, id), apply: () => { applyEffect(); Scene.celebrate(6); }},
+  // Spec 30: unlocked by badges
+  deco: {list: DECOS, key: 'dugup:deco', def: 'none', word: 'decoration', words: 'decorations', grid: 'decoGrid', sum: 'decoSummary',
+         w: 44, h: 26, cls: 'deco-pic', on: 'Chosen', use: 'Choose', pic: (cv, id) => Scene.previewDeco(cv, id), apply: () => applyDeco()}
 };
 function itemOf(kind, id){ const L = KINDS[kind].list; return L.find(x => x.id === id) || L[0]; }
 function unlockedOf(kind, pr){ return KINDS[kind].list.filter(x => goalMet(x.req, pr)).map(x => x.id); }
 function currentOf(kind, pr){ const K = KINDS[kind], id = store.get(K.key, K.def); return unlockedOf(kind, pr || progress()).includes(id) ? id : K.def; }
 // 'kind:id' for everything unlocked; compared before and after a dig to tell what is new
-function unlockedKeys(){ const pr = progress(); return Object.keys(KINDS).reduce((a, k) => a.concat(unlockedOf(k, pr).map(id => k + ':' + id)), []); }
+function unlockedKeys(){
+  const pr = progress();
+  return Object.keys(KINDS).reduce((a, k) => a.concat(unlockedOf(k, pr).map(id => k + ':' + id)), [])
+    .concat(BADGES.filter(b => goalMet(b.req, pr)).map(b => 'badge:' + b.id));
+}
 function unlockedIds(){ return unlockedOf('skin', progress()); }
 function currentSkin(){ return currentOf('skin'); }
 function applySkin(){ const id = currentSkin(); Scene.setSkin(id); $('logoIcon').src = headURL(skinById(id)); }
 function applyTool(){ Scene.setTool(currentOf('tool')); }
 function applyPet(){ Scene.setPet(currentOf('pet')); }
 function applyEffect(){ Scene.setEffect(currentOf('fx')); }
+function applyDeco(){ Scene.setDeco(currentOf('deco')); }
 // a small picture of anything with goals, for the unlock box
 function itemURL(kind, id){
   if (kind === 'skin') return headURL(skinById(id));
@@ -2240,9 +2378,116 @@ function itemURL(kind, id){
   try{ return c.toDataURL(); }catch(e){ return ''; }
 }
 
+/* ---------- badges (Spec 29) ---------- */
+// A medal of 16×21: a striped ribbon, then a round disc in the badge's metal, lit from the top left, with a ring
+// and the emblem in the middle. Drawn into a new canvas each time; the badge screen and the unlock box are rare.
+function medalCanvas(b){
+  const c = document.createElement('canvas'); c.width = 16; c.height = 21;
+  const g = c.getContext('2d'), m = MEDAL[b.metal] || MEDAL.bronze;
+  const px = (x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
+  for (let y=0;y<8;y++) for (let x=4;x<12;x++) px(x, y, x === 4 || x === 11 ? PAL.o : x < 6 || x > 9 ? '#3a6fd8' : '#c8442f');
+  for (let y=6;y<21;y++) for (let x=0;x<16;x++){
+    const d = Math.hypot(x - 7.5, y - 13.5);
+    if (d > 7.6) continue;
+    const lit = (x - 7.5) + (y - 13.5) < -3, dark = (x - 7.5) + (y - 13.5) > 4;
+    px(x, y, d > 6.6 ? PAL.o : d > 5.6 && d <= 6.6 ? m[1] : lit ? m[2] : dark ? m[1] : m[0]);
+  }
+  const e = sprCanvas(b.emb);
+  g.drawImage(e, 8 - Math.ceil(e.width / 2), 14 - Math.ceil(e.height / 2));
+  return c;
+}
+function medalURL(b){ try{ return medalCanvas(b).toDataURL(); }catch(e){ return ''; } }
+function openBadges(){
+  const pr = progress(), g = $('badgeGrid'); g.innerHTML = '';
+  for (const b of BADGES){
+    const ok = goalMet(b.req, pr), have = goalHave(b.req, pr);
+    const card = document.createElement('div'); card.className = 'ward-card badge-card' + (ok ? ' on' : ' locked');
+    const cv = medalCanvas(b); cv.className = 'px badge-pic';
+    if (!ok){ const x = cv.getContext('2d'); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(43,26,16,0.82)'; x.fillRect(0, 0, cv.width, cv.height); }
+    card.appendChild(cv);
+    const info = document.createElement('div'); info.className = 'ward-info';
+    let h = '<b>' + esc(b.name) + '</b>';
+    if (ok) h += '<span class="ward-desc">' + esc(b.desc) + '</span>';
+    else {
+      const pct = Math.min(100, Math.round(100 * have / b.req.n));
+      h += '<span class="ward-req">' + REQ_TEXT[b.req.type](b.req.n) + '</span><span class="ward-bar"><i style="width:' + pct + '%"></i></span><span class="ward-prog">' +
+        Math.min(have, b.req.n).toLocaleString('en-US') + ' / ' + b.req.n.toLocaleString('en-US') + (b.req.type === 'depth' || b.req.type === 'total' ? ' m' : '') + '</span>';
+    }
+    info.innerHTML = h; card.appendChild(info);
+    g.appendChild(card);
+  }
+  $('badgeSummary').textContent = pr.badges + ' of ' + BADGES.length + ' badges earned.';
+  show('badges'); window.scrollTo(0, 0);
+}
+
+/* ---------- stats (Spec 33): from the saved digs and the museum ---------- */
+function savedDigs(){
+  return store.keys().filter(k => /^dugup:daily:\d{4}-\d{2}-\d{2}$/.test(k)).map(k => ({key: k.slice(12), res: store.get(k, null)}))
+    .filter(d => d.res && typeof d.res.score === 'number' && isFinite(d.res.score) && Array.isArray(d.res.rows));
+}
+// rows of the categories: {cat, n prompts dug, hit = something found}, best first; rows without a category are skipped
+function catStats(digs){
+  const by = {};
+  digs.forEach(d => d.res.rows.forEach(r => {
+    if (!r || typeof r.cat !== 'string') return;
+    const c = by[r.cat] || (by[r.cat] = {cat: r.cat, n: 0, hit: 0}); c.n++; if (r.tier > 0) c.hit++;
+  }));
+  return Object.values(by).sort((a, b) => b.hit / b.n - a.hit / a.n || b.n - a.n || a.cat.localeCompare(b.cat));
+}
+function openStats(){
+  const st = getStats(), digs = savedDigs(), m = Object.values(museumGet());
+  const total = digs.reduce((s, d) => s + d.res.score, 0);
+  const tile = (v, l) => '<div class="stat"><b>' + v + '</b><span>' + l + '</span></div>';
+  $('statTiles').innerHTML = tile(st.digs || 0, 'digs') + tile(total.toLocaleString('en-US') + ' m', 'dug in total') +
+    tile((digs.length ? Math.round(total / digs.length) : 0) + ' m', 'average dig') + tile((st.maxDepth || 0) + ' m', 'deepest dig') +
+    tile(m.length, 'finds') + tile(Math.max(st.bestStreak || 0, st.streak || 0), 'best streak');
+  // depth per day: one bar per day, no bar on a day without a dig, scaled to the deepest possible dig (700 m)
+  const byKey = {}; digs.forEach(d => { byKey[d.key] = d.res.score; });
+  const today = new Date(); today.setHours(12, 0, 0, 0);
+  let h = '', played = 0;
+  for (let k = 29; k >= 0; k--){
+    const d = new Date(today); d.setDate(d.getDate() - k);
+    const key = dateKey(d), s = byKey[key], label = DOW[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()] + ': ' + (s == null ? 'no dig' : s + ' m');
+    if (s != null) played++;
+    h += '<span class="dbar' + (s == null ? ' none' : '') + '" title="' + esc(label) + '"><i style="height:' + (s == null ? 0 : Math.max(2, Math.round(s / (ROUND_SIZE * 100) * 100))) + '%"></i></span>';
+  }
+  $('depthChart').innerHTML = h;
+  $('depthChart').setAttribute('aria-label', 'Depth per day for the last 30 days: ' + played + ' digs.');
+  const first = new Date(today); first.setDate(first.getDate() - 29);
+  $('depthFrom').textContent = first.getDate() + ' ' + MON[first.getMonth()];
+  // finds by rarity, rarest first
+  const byTier = [0,0,0,0,0,0,0]; m.forEach(e => { if (e && e.t >= 1 && e.t <= 6) byTier[e.t]++; });
+  const maxT = Math.max(1, ...byTier);
+  let tb = '';
+  for (let t = 6; t >= 1; t--) tb += '<div class="hbar"><span class="hb-name"><img class="px" src="' + sprURL(TIERS[t].spr) + '" alt="">' + TIERS[t].name + '</span>' +
+    '<span class="hb-track"><i style="width:' + Math.round(byTier[t] / maxT * 100) + '%"></i></span><span class="hb-val">' + byTier[t] + '</span></div>';
+  $('tierBars').innerHTML = tb;
+  const cats = catStats(digs);
+  $('catBars').innerHTML = cats.length ? cats.map(c => '<div class="hbar"><span class="hb-name">' + esc(c.cat) + '</span><span class="hb-track"><i style="width:' + Math.round(c.hit / c.n * 100) + '%"></i></span>' +
+    '<span class="hb-val">' + c.hit + ' of ' + c.n + '</span></div>').join('') : '<p class="small">Play a dig to see your categories.</p>';
+  show('stats'); window.scrollTo(0, 0);
+}
+
 /* ---------- dig sites (Spec 21): no goals, every site is open ---------- */
-// Christmas Camp is the default in December, but only for players who have not picked a site themselves (Spec 22)
-function defaultSite(d){ return (d || new Date()).getMonth() === 11 ? 'yule' : 'meadow'; }
+// Christmas Camp is the default in December, but only for players who have not picked a site themselves (Spec 22).
+// Spec 35: the same for Easter (Palm Sunday to Easter Monday) and the Lunar New Year (New Year's Day to the Lantern
+// Festival, 15 days). Easter is worked out (the Gregorian computus); the lunar dates are a table, and after its last
+// year the camp simply stays on the Meadow then.
+const LUNAR_NY = {2027: [1, 6], 2028: [0, 26], 2029: [1, 13], 2030: [1, 3], 2031: [0, 23], 2032: [1, 11], 2033: [0, 31], 2034: [1, 19], 2035: [1, 8], 2036: [0, 28]};
+function easterDate(y){
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19*a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2*e + 2*i - h - k) % 7, m = Math.floor((a + 11*h + 22*l) / 451);
+  const month = Math.floor((h + l - 7*m + 114) / 31), day = (h + l - 7*m + 114) % 31 + 1;
+  return new Date(y, month - 1, day, 12);
+}
+function defaultSite(d){
+  d = d || new Date();
+  if (d.getMonth() === 11) return 'yule';
+  const y = d.getFullYear(), day = new Date(y, d.getMonth(), d.getDate(), 12), diff = (a, b) => Math.round((a - b) / 86400000);
+  const ed = diff(day, easterDate(y)); if (ed >= -7 && ed <= 1) return 'easter';
+  const ny = LUNAR_NY[y]; if (ny){ const ld = diff(day, new Date(y, ny[0], ny[1], 12)); if (ld >= 0 && ld <= 14) return 'lunar'; }
+  return 'meadow';
+}
 function currentSite(){ const id = store.get('dugup:site', null); return SITES.some(s => s.id === id) ? id : defaultSite(); }
 function applySite(){ Scene.setSite(currentSite()); }
 
@@ -2250,8 +2495,8 @@ function applySite(){ Scene.setSite(currentSite()); }
 // The storage format is unchanged; the code is just its keys and values. A code can come from anyone, and the
 // renderers put stored numbers into HTML unescaped, so decodeBackup checks the types and strips <>" from strings.
 const BACKUP_PREFIX = 'DUGUP1.';
-const BACKUP_KEY = /^dugup:(stats|museum|skin|site|tool|pet|fx|muted|daily:\d{4}-\d{2}-\d{2})$/;
-const BACKUP_IDS = ['dugup:skin', 'dugup:site', 'dugup:tool', 'dugup:pet', 'dugup:fx'];   // chosen ids: kept only when they are strings
+const BACKUP_KEY = /^dugup:(stats|museum|skin|site|tool|pet|fx|deco|muted|daily:\d{4}-\d{2}-\d{2})$/;
+const BACKUP_IDS = ['dugup:skin', 'dugup:site', 'dugup:tool', 'dugup:pet', 'dugup:fx', 'dugup:deco'];   // chosen ids: kept only when they are strings
 const BACKUP_BAD = 'The code is damaged. Copy all of it and try again.';
 function encodeBackup(data){
   const bytes = new TextEncoder().encode(JSON.stringify({v: 1, data}));
@@ -2524,21 +2769,33 @@ function renderResults(res, fresh){
   const text = head + '\n' + res.rows.map(r => TIERS[r.tier].emoji).join('') + (SHARE_URL ? '\n' + SHARE_URL : '\n#DugUp');
   $('shareText').textContent = text;
   $('btnCopy').textContent = 'Copy result';
+  lastRes = res; $('btnSharePic').textContent = 'Share picture';
   Scene.setDepth(res.score, true);
   const best = res.rows.reduce((m, r) => Math.max(m, r.tier), 0);
   Scene.celebrate(best);
   if (fresh) Sound.finish(res.score);
   const ub = $('unlockBox'), nu = fresh && res.unlocks ? res.unlocks : [];
-  if (nu.length){
-    // "New tool unlocked: Pickaxe!", or with the kind in brackets when different kinds come at once
-    const items = nu.map(k => ({kind: k.slice(0, k.indexOf(':')), id: k.slice(k.indexOf(':') + 1)})), first = items[0], K = KINDS[first.kind];
-    const one = items.every(x => x.kind === first.kind);
-    const names = items.map(x => esc(itemOf(x.kind, x.id).name) + (one ? '' : ' (' + KINDS[x.kind].word + ')')).join(', ');
-    const head = one ? 'New ' + (items.length > 1 ? K.words : K.word) + ' unlocked: ' : 'Unlocked: ';
-    ub.innerHTML = '<img class="px" src="' + itemURL(first.kind, first.id) + '" alt=""><div><b>' + head + names + '!</b><br><button type="button" class="linkish" id="btnTryOn">' +
-      (first.kind === 'skin' ? 'Try it on' : 'Try it out') + ' in the wardrobe &rsaquo;</button></div>';
+  // 'kind:id' for new things in the wardrobe, 'badge:id' for new badges (Spec 29)
+  const all = nu.map(k => ({kind: k.slice(0, k.indexOf(':')), id: k.slice(k.indexOf(':') + 1)}));
+  const items = all.filter(x => KINDS[x.kind]), badges = all.map(x => x.kind === 'badge' && BADGES.find(b => b.id === x.id)).filter(Boolean);
+  if (items.length || badges.length){
+    let pic = '', h = '';
+    if (items.length){
+      // "New tool unlocked: Pickaxe!", or with the kind in brackets when different kinds come at once
+      const first = items[0], K = KINDS[first.kind], one = items.every(x => x.kind === first.kind);
+      const names = items.map(x => esc(itemOf(x.kind, x.id).name) + (one ? '' : ' (' + KINDS[x.kind].word + ')')).join(', ');
+      const head = one ? 'New ' + (items.length > 1 ? K.words : K.word) + ' unlocked: ' : 'Unlocked: ';
+      pic = itemURL(first.kind, first.id);
+      h += '<b>' + head + names + '!</b><br><button type="button" class="linkish" id="btnTryOn">' + (first.kind === 'skin' ? 'Try it on' : 'Try it out') + ' in the wardrobe &rsaquo;</button>';
+    }
+    if (badges.length){
+      if (!pic) pic = medalURL(badges[0]);
+      h += (h ? '<br>' : '') + '<b>' + (badges.length > 1 ? 'Badges' : 'Badge') + ' earned: ' + badges.map(b => esc(b.name)).join(', ') + '!</b><br><button type="button" class="linkish" id="btnSeeBadges">See your badges &rsaquo;</button>';
+    }
+    ub.innerHTML = '<img class="px" src="' + pic + '" alt=""><div>' + h + '</div>';
     ub.classList.remove('hidden');
-    $('btnTryOn').addEventListener('click', () => { store.set(K.key, first.id); K.apply(); Sound.click(); openWardrobe(first.kind); });
+    if (items.length){ const first = items[0], K = KINDS[first.kind]; $('btnTryOn').addEventListener('click', () => { store.set(K.key, first.id); K.apply(); Sound.click(); openWardrobe(first.kind); }); }
+    if (badges.length) $('btnSeeBadges').addEventListener('click', () => { Sound.click(); clearInterval(countdown); openBadges(); });
     if (fresh) setTimeout(() => Sound.find(5), 1500);
   } else { ub.classList.add('hidden'); ub.innerHTML = ''; }
   clearInterval(countdown);
@@ -2556,19 +2813,42 @@ function renderResults(res, fresh){
 
 /* ---------- past digs ---------- */
 const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-function openArchive(){
-  const n = dayNumber(); let h = '';
-  for (let k = 1; k <= 7 && n - k >= 1; k++){
-    const key = dateKeyAgo(k), num = n - k, saved = store.get('dugup:daily:' + key, null);
-    const d = new Date(key + 'T12:00:00');
-    const label = (k === 1 ? 'Yesterday' : DOW[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()]);
-    h += '<li><span class="a-num">#' + num + '</span><span class="a-day">' + label + '</span>' +
-      (saved ? '<span class="a-score">' + saved.score + ' m ✓</span><button type="button" class="btn btn-wood small-btn" data-key="' + key + '" data-num="' + num + '">View</button>'
-             : '<span class="a-score dim">not dug</span><button type="button" class="btn btn-gold small-btn" data-key="' + key + '" data-num="' + num + '">Dig</button>') + '</li>';
+// Spec 32: a calendar of every dig since Dig #1, one month at a time (Monday first). A past day opens its dig, or
+// its results when it was dug; today opens Today's Dig. It opens on this month, and the arrows step through the rest.
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+let calMonth = null;   // [year, month] on show
+function openArchive(step){
+  const today = new Date(); today.setHours(12, 0, 0, 0);
+  const first = new Date(EPOCH); const y0 = first.getUTCFullYear(), m0 = first.getUTCMonth();
+  if (!calMonth || !step) calMonth = [today.getFullYear(), today.getMonth()];
+  else {
+    const m = calMonth[0] * 12 + calMonth[1] + step, lo = y0 * 12 + m0, hi = today.getFullYear() * 12 + today.getMonth();
+    const c = Math.max(lo, Math.min(hi, m)); calMonth = [Math.floor(c / 12), c % 12];
   }
-  $('archList').innerHTML = h || '<li class="empty">No past digs yet &mdash; come back tomorrow!</li>';
-  $('archList').querySelectorAll('button[data-key]').forEach(b => b.addEventListener('click', () => { Sound.click(); startRound('archive', {key: b.dataset.key, num: +b.dataset.num}); }));
-  show('archive'); window.scrollTo(0, 0);
+  const [y, mo] = calMonth, n0 = dayNumber(today), todayKey = dateKey(today);
+  const days = new Date(y, mo + 1, 0).getDate(), lead = (new Date(y, mo, 1, 12).getDay() + 6) % 7;
+  let h = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => '<span class="cal-dow" role="columnheader">' + d + '</span>').join('');
+  for (let i=0;i<lead;i++) h += '<span class="cal-day out"></span>';
+  let dug = 0, open = 0;
+  for (let d=1; d<=days; d++){
+    const date = new Date(y, mo, d, 12), key = dateKey(date), num = dayNumber(date);
+    if (num < 1 || num > n0){ h += '<span class="cal-day out"><i>' + d + '</i></span>'; continue; }
+    const saved = store.get('dugup:daily:' + key, null), isToday = key === todayKey;
+    open++; if (saved) dug++;
+    const label = DOW[date.getDay()] + ' ' + d + ' ' + MON[mo] + ', Dig #' + num + (saved ? ', ' + saved.score + ' m' : isToday ? ', today' : ', not dug');
+    h += '<button type="button" class="cal-day' + (saved ? ' dug' : '') + (isToday ? ' today' : '') + '" data-key="' + key + '" data-num="' + num + '" aria-label="' + esc(label) + '">' +
+      '<i>' + d + '</i><span>' + (saved ? (Number(saved.score) || 0) + 'm' : isToday ? 'today' : 'dig') + '</span></button>';
+  }
+  $('archCal').innerHTML = h;
+  $('calMonth').textContent = MONTHS[mo] + ' ' + y;
+  $('calPrev').disabled = y * 12 + mo <= y0 * 12 + m0;
+  $('calNext').disabled = y * 12 + mo >= today.getFullYear() * 12 + today.getMonth();
+  $('calSummary').textContent = dug + ' of ' + open + ' dig' + (open === 1 ? '' : 's') + ' done in ' + MONTHS[mo] + '.';
+  $('archCal').querySelectorAll('button[data-key]').forEach(b => b.addEventListener('click', () => {
+    Sound.click();
+    if (b.dataset.key === todayKey) startRound('daily'); else startRound('archive', {key: b.dataset.key, num: +b.dataset.num});
+  }));
+  show('archive'); if (!step) window.scrollTo(0, 0);
 }
 
 /* ---------- museum ---------- */
@@ -2645,7 +2925,7 @@ function openWardrobe(tab){
     const card = document.createElement('div');
     card.className = 'ward-card site-card' + (si.id === curSite ? ' on' : '');
     const cv = document.createElement('canvas'); cv.width = 150; cv.height = 44; cv.className = 'px site-pic';
-    Scene.previewSite(cv, si.id, cur, curTool, curPet);
+    Scene.previewSite(cv, si.id, cur, curTool, curPet, currentOf('deco', pr));
     card.appendChild(cv);
     const info = document.createElement('div'); info.className = 'ward-info';
     info.innerHTML = '<b>' + esc(si.name) + '</b><span class="ward-desc">' + esc(si.desc) + '</span>';
@@ -2663,6 +2943,56 @@ function openWardrobe(tab){
   show('wardrobe');
 }
 function goCamp(){ Sound.click(); clearInterval(countdown); renderTitle(); Scene.setDepth(0, true); show('title'); window.scrollTo(0, 0); }
+
+/* ---------- share picture (Spec 31) ---------- */
+// The scene as it is right now (the digger down the shaft with the find), in a wood frame with the dig number,
+// the depth and the seven finds below, drawn in the scene's own pixel font and blown up 4× with no smoothing.
+let lastRes = null;
+function shareCard(res){
+  const sc = $('scene'), sw = Math.min(sc.width, 172), sh = sc.height, pad = 4, textH = 30, w = sw + pad*2, h = sh + pad*2 + textH;
+  const k = document.createElement('canvas'); k.width = w; k.height = h;
+  const q = k.getContext('2d');
+  q.fillStyle = '#2a1a10'; q.fillRect(0, 0, w, h);
+  q.fillStyle = '#8a4c1f'; q.fillRect(1, 1, w - 2, h - 2);
+  q.fillStyle = '#4a2511'; q.fillRect(2, 2, w - 4, h - 4);
+  q.drawImage(sc, (sc.width - sw) >> 1, 0, sw, sh, pad, pad, sw, sh);
+  const ty = sh + pad + 2;
+  q.fillStyle = '#f7e4b5'; q.fillRect(pad, ty, sw, h - ty - pad);
+  q.fillStyle = '#e2c186'; q.fillRect(pad, h - pad - 1, sw, 1);
+  const title = res.mode === 'practice' ? 'DUG UP PRACTICE' : 'DUG UP DIG ' + res.num, depth = res.score + 'M';
+  drawText(q, title, pad + 3, ty + 3, '#3b2312');
+  drawText(q, SHARE_URL, w - pad - 3 - textW(SHARE_URL), ty + 3, '#8a5a36');
+  const icons = res.rows.slice(0, ROUND_SIZE), step = sw >= 150 ? 13 : 12;
+  icons.forEach((r, i) => q.drawImage(sprCanvas(TIERS[r.tier].spr), pad + 2 + i * step, ty + 11));
+  const z = pad + 4 + icons.length * step + textW(depth, 2) <= w - pad - 3 ? 2 : 1;
+  drawText(q, depth, w - pad - 3 - textW(depth, z), ty + (z === 2 ? 12 : 15), '#d79a1e', '#3b2312', z);
+  const Z = 4, c = document.createElement('canvas'); c.width = w * Z; c.height = h * Z;
+  const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(k, 0, 0, w * Z, h * Z);
+  return c;
+}
+// Shares the picture with the phone's share sheet where it can take files; otherwise saves it as a png.
+// The png is made synchronously (toDataURL), so the share still happens inside the tap that asked for it.
+function sharePicture(){
+  Sound.click();
+  const res = lastRes; if (!res) return;
+  const btn = $('btnSharePic'), name = 'dugup-' + (res.mode === 'practice' ? 'practice' : res.num) + '.png';
+  let url;
+  try{ url = shareCard(res).toDataURL('image/png'); }catch(e){ btn.textContent = 'No picture, sorry'; return; }
+  const save = () => {
+    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    btn.textContent = 'Picture saved';
+  };
+  try{
+    const bin = atob(url.split(',')[1]), bytes = new Uint8Array(bin.length);
+    for (let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+    const file = new File([bytes], name, {type: 'image/png'}), data = {files: [file], text: $('shareText').textContent};
+    if (navigator.canShare && navigator.canShare({files: [file]}) && navigator.share){
+      navigator.share(data).then(() => { btn.textContent = 'Shared!'; }, e => { if (!e || e.name !== 'AbortError') save(); });
+      return;
+    }
+  }catch(e){}
+  save();
+}
 
 function copyShare(){
   Sound.click();
@@ -2692,12 +3022,30 @@ Scene.hooks.clonk = () => Sound.clonk();
 Scene.hooks.find = tier => Sound.find(tier);
 applySite();
 applyTrophy();
+applyDeco();
 Scene.init();
 applySkin();
 applyTool();
 applyPet();
 applyEffect();
 updateBadge();
+
+// installable app (Spec 34): only over http(s); file:// cannot load a manifest or a service worker. The install
+// button shows only when the browser offers to install (Chrome, Edge, Android); iPhones use Share > Add to Home Screen.
+if (/^https?:$/.test(location.protocol)){
+  try{
+    const ln = document.createElement('link'); ln.rel = 'manifest'; ln.href = 'manifest.webmanifest'; document.head.appendChild(ln);
+    if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+  }catch(e){}
+}
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('btnInstall').classList.remove('hidden'); });
+window.addEventListener('appinstalled', () => { installEvt = null; $('btnInstall').classList.add('hidden'); });
+$('btnInstall').addEventListener('click', () => {
+  Sound.click(); if (!installEvt) return;
+  installEvt.prompt(); const ev = installEvt; installEvt = null;
+  ev.userChoice.then(() => $('btnInstall').classList.add('hidden'), () => {});
+});
 
 // audio may only start from a user gesture
 ['pointerdown', 'keydown', 'touchend'].forEach(ev => document.addEventListener(ev, () => Sound.init(), {capture: true, passive: true}));
@@ -2707,10 +3055,14 @@ $('btnPractice').addEventListener('click', () => startRound('practice'));
 $('btnAgain').addEventListener('click', () => startRound('practice'));
 $('btnHome').addEventListener('click', goCamp);
 $('btnArchive').addEventListener('click', () => { Sound.click(); openArchive(); });
+$('calPrev').addEventListener('click', () => { Sound.click(); openArchive(-1); });
+$('calNext').addEventListener('click', () => { Sound.click(); openArchive(1); });
 $('btnMuseum').addEventListener('click', () => { Sound.click(); openMuseum(); });
 $('btnWardrobe').addEventListener('click', () => { Sound.click(); openWardrobe(); });
 document.querySelectorAll('#wardTabs [data-tab]').forEach(b => b.addEventListener('click', () => { Sound.click(); showWardTab(b.dataset.tab); }));
 $('btnBackup').addEventListener('click', () => { Sound.click(); openBackup(); });
+$('btnBadges').addEventListener('click', () => { Sound.click(); openBadges(); });
+$('btnStats').addEventListener('click', () => { Sound.click(); openStats(); });
 $('btnBackupCopy').addEventListener('click', () => {
   const ta = $('backupCode'), msg = $('backupMsg');
   const fallback = () => { ta.focus(); ta.select(); msg.textContent = 'Selected. Copy it and keep it somewhere safe.'; };
@@ -2733,6 +3085,7 @@ $('answerForm').addEventListener('submit', onSubmit);
 $('answer').addEventListener('input', () => Sound.key());
 $('btnNext').addEventListener('click', onNext);
 $('btnCopy').addEventListener('click', copyShare);
+$('btnSharePic').addEventListener('click', sharePicture);
 $('btnSkip').addEventListener('click', skipDig);
 $('scene').addEventListener('click', skipDig);
 document.addEventListener('keydown', e => {
@@ -2744,6 +3097,7 @@ document.addEventListener('keydown', e => {
 });
 
 // test hook (harmless in production)
-window.__dugup = {PROMPTS, matchAnswer, normalize, pickRound, dailyPrompts, practicePrompts, seasonOrder, seasonIds, FROZEN_SEASONS, RARITY_MONTH, summaryFor, suggestURL, encodeBackup, decodeBackup, backupCode, restoreBackup, state, Scene, Sound, SKINS, SITES, TREES, TOOLS, PETS, EFFECTS, KINDS, TIERS, SPR, PAL, bestFind, GOALS: Object.keys(REQ_TEXT), progress, goalHave, currentOf, unlockedKeys, currentSite, defaultSite, unlockedIds, openWardrobe, openMuseum, openArchive};
+window.__dugup = {PROMPTS, matchAnswer, normalize, pickRound, dailyPrompts, practicePrompts, seasonOrder, seasonIds, FROZEN_SEASONS, RARITY_MONTH, summaryFor, suggestURL, encodeBackup, decodeBackup, backupCode, restoreBackup, state, Scene, Sound, SKINS, SITES, TREES, TOOLS, PETS, EFFECTS, KINDS, TIERS, SPR, PAL, bestFind, GOALS: Object.keys(REQ_TEXT), progress, goalHave, currentOf, unlockedKeys, currentSite, defaultSite, unlockedIds, openWardrobe, openMuseum, openArchive,
+  BADGES, MEDAL, openBadges, DECOS, shareCard, FONT, catStats, openStats};
 })();
 

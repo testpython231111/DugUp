@@ -8,6 +8,11 @@
 <meta name="theme-color" content="#24150c">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- installable app (Spec 34): app.js adds the manifest link and the service worker on http(s) only, so file:// stays quiet -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dug Up">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <!-- link previews in chats and social media (Spec 18); og:image must be an absolute URL -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Dug Up">
@@ -52,9 +57,12 @@
           <button id="btnArchive" class="btn btn-wood small-btn hidden" type="button">Past digs</button>
           <button id="btnMuseum" class="btn btn-wood small-btn" type="button">Museum</button>
           <button id="btnWardrobe" class="btn btn-wood small-btn" type="button">Wardrobe</button>
+          <button id="btnBadges" class="btn btn-wood small-btn" type="button">Badges</button>
+          <button id="btnStats" class="btn btn-wood small-btn" type="button">Stats</button>
           <button id="btnBackup" class="btn btn-wood small-btn" type="button">Backup</button>
         </div>
         <div class="stats" id="stats"></div>
+        <button id="btnInstall" class="linkish hidden" type="button">Install Dug Up on this device &rsaquo;</button>
       </div>
 
       <div class="panel frame-parch how">
@@ -122,6 +130,7 @@
         </div>
         <div class="btn-row">
           <button class="btn btn-gold" id="btnCopy" type="button">Copy result</button>
+          <button class="btn btn-gold" id="btnSharePic" type="button">Share picture</button>
           <button class="btn btn-wood" id="btnAgain" type="button">Practice Dig</button>
           <button class="btn btn-wood" id="btnResMuseum" type="button">Museum</button>
         </div>
@@ -134,8 +143,14 @@
     <section id="screen-archive" class="screen hidden">
       <div class="panel frame-parch">
         <h2>Past digs</h2>
-        <p class="small">Missed a day? The last week of digs stays open. Late digs don't count toward your streak.</p>
-        <ul class="arch-list" id="archList"></ul>
+        <p class="small">Missed a day? Every past dig stays open. Late digs don't count toward your streak.</p>
+        <div class="cal-nav">
+          <button class="btn btn-wood small-btn" id="calPrev" type="button" aria-label="Previous month">&lsaquo;</button>
+          <b id="calMonth" aria-live="polite"></b>
+          <button class="btn btn-wood small-btn" id="calNext" type="button" aria-label="Next month">&rsaquo;</button>
+        </div>
+        <div class="cal" id="archCal" role="grid" aria-labelledby="calMonth"></div>
+        <p class="small" id="calSummary"></p>
         <button class="linkish" type="button" data-back>&larr; Back to camp</button>
       </div>
     </section>
@@ -162,6 +177,7 @@
           <button class="btn btn-wood small-btn" type="button" role="tab" id="tab-tool" data-tab="tool" aria-controls="sec-tool" aria-selected="false">Tools</button>
           <button class="btn btn-wood small-btn" type="button" role="tab" id="tab-pet" data-tab="pet" aria-controls="sec-pet" aria-selected="false">Pets</button>
           <button class="btn btn-wood small-btn" type="button" role="tab" id="tab-fx" data-tab="fx" aria-controls="sec-fx" aria-selected="false">Effects</button>
+          <button class="btn btn-wood small-btn" type="button" role="tab" id="tab-deco" data-tab="deco" aria-controls="sec-deco" aria-selected="false">Camp</button>
         </div>
         <div class="ward-sec" id="sec-skin" role="tabpanel" aria-labelledby="tab-skin">
           <p class="small"><span id="wardSummary"></span> Keep digging to unlock more &mdash; practice digs don't count.</p>
@@ -183,6 +199,38 @@
           <p class="small"><span id="fxSummary"></span> An effect plays when you dig up something rare. Choose one to see it.</p>
           <div class="ward-grid" id="fxGrid"></div>
         </div>
+        <div class="ward-sec hidden" id="sec-deco" role="tabpanel" aria-labelledby="tab-deco">
+          <p class="small"><span id="decoSummary"></span> Earn badges to decorate your camp.</p>
+          <div class="ward-grid" id="decoGrid"></div>
+        </div>
+        <button class="linkish" type="button" data-back>&larr; Back to camp</button>
+      </div>
+    </section>
+
+    <!-- BADGES (Spec 29) -->
+    <section id="screen-badges" class="screen hidden">
+      <div class="panel frame-parch">
+        <h2>Badges</h2>
+        <p class="small"><span id="badgeSummary"></span> Badges come from your daily and past digs &mdash; practice digs don't count.</p>
+        <div class="ward-grid badge-grid" id="badgeGrid"></div>
+        <button class="linkish" type="button" data-back>&larr; Back to camp</button>
+      </div>
+    </section>
+
+    <!-- STATS (Spec 33) -->
+    <section id="screen-stats" class="screen hidden">
+      <div class="panel frame-parch">
+        <h2>Stats</h2>
+        <div class="stat-tiles" id="statTiles"></div>
+        <h3 class="chart-title">Depth, last 30 days</h3>
+        <div class="depth-chart" id="depthChart" role="img"></div>
+        <div class="depth-axis"><span id="depthFrom"></span><span>today</span></div>
+        <h3 class="chart-title">Finds by rarity</h3>
+        <div class="hbars" id="tierBars"></div>
+        <h3 class="chart-title">Your best categories</h3>
+        <p class="small">How often you found something, out of every prompt you have dug in each category.</p>
+        <div class="hbars" id="catBars"></div>
+        <p class="small">From your daily and past digs. Practice digs don't count.</p>
         <button class="linkish" type="button" data-back>&larr; Back to camp</button>
       </div>
     </section>

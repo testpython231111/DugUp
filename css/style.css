@@ -202,14 +202,43 @@ body.playing .top{padding:0}
 .small-btn{font-size:15px;min-height:40px;padding:4px 12px;flex:1 1 0;white-space:nowrap}
 .camp-row .small-btn{min-width:0;padding:4px 6px}
 @media (max-width:340px){.camp-row .small-btn{font-size:13px}}
-.arch-list{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
-.arch-list li{display:flex;align-items:center;gap:10px;background:var(--parch-2);padding:6px 8px;box-shadow:inset 0 -3px 0 var(--parch-3)}
-.arch-list .a-num{font-weight:700;min-width:44px;color:var(--wood-dark)}
-.arch-list .a-day{flex:1}
-.arch-list .a-score{font-weight:600;white-space:nowrap}
-.arch-list .a-score.dim{color:var(--ink-faint);font-weight:400}
-.arch-list .small-btn{flex:0 0 auto;min-width:72px}
-.arch-list .empty{justify-content:center;color:var(--ink-soft)}
+/* stats (Spec 33): tiles, then one bar chart per question, each a single series in gold on the parchment */
+.stat-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.stat-tiles .stat{min-width:0}
+.stat-tiles .stat b{font-size:19px}
+@media (max-width:360px){.stat-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.chart-title{font-size:16px;margin:16px 0 6px;border-bottom:3px solid var(--parch-3);padding-bottom:3px}
+.depth-chart{display:flex;align-items:flex-end;gap:2px;height:96px;padding:0 2px;border-bottom:2px solid var(--wood-dark)}
+.dbar{flex:1 1 0;height:100%;display:flex;align-items:flex-end;min-width:0}
+.dbar i{display:block;width:100%;background:var(--gold-2);box-shadow:inset 0 2px 0 var(--gold)}
+.dbar.none{background:repeating-linear-gradient(0deg,transparent 0 6px,rgba(122,81,52,.12) 6px 8px)}
+.dbar:hover i{background:var(--wood-dark);box-shadow:none}
+.depth-axis{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-soft);margin-top:2px}
+.hbars{display:flex;flex-direction:column;gap:5px}
+.hbar{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) auto;align-items:center;gap:8px;font-size:14px}
+.hb-name{display:flex;align-items:center;gap:4px;line-height:1.1;overflow-wrap:anywhere}
+.hb-name img{width:18px;height:18px;flex:0 0 auto}
+.hb-track{height:12px;background:var(--parch-2);box-shadow:inset 0 -2px 0 var(--parch-3)}
+.hb-track i{display:block;height:100%;background:var(--gold-2);box-shadow:inset 0 2px 0 var(--gold)}
+.hb-val{font-weight:700;white-space:nowrap;min-width:2.5em;text-align:right}
+
+/* past digs as a calendar (Spec 32): seven columns, Monday first */
+.cal-nav{display:flex;align-items:center;gap:8px;margin:12px 0 8px}
+.cal-nav b{flex:1;text-align:center;font-size:18px}
+.cal-nav .small-btn{flex:0 0 auto;min-width:48px;font-size:20px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal-dow{text-align:center;font-size:12px;color:var(--ink-soft);padding-bottom:2px}
+.cal-day{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:48px;padding:3px 0;border:0;font:inherit;color:var(--ink);
+  background:#fff3c2;box-shadow:inset 0 -3px 0 var(--gold-2);cursor:pointer}
+.cal-day i{font-style:normal;font-size:12px;color:var(--ink-soft)}
+.cal-day span{font-size:13px;font-weight:700}
+.cal-day.dug{background:var(--parch-2);box-shadow:inset 0 -3px 0 var(--parch-3)}
+.cal-day.dug span{color:var(--wood-dark)}
+.cal-day.today{box-shadow:inset 0 0 0 3px var(--gold),inset 0 -3px 0 var(--gold-2)}
+.cal-day.out{background:none;box-shadow:none;cursor:default}
+.cal-day.out i{color:var(--ink-faint);opacity:.6}
+.cal-day:not(.out):hover{filter:brightness(1.05)}
+.cal-day:focus-visible{outline:3px solid var(--wood-dark);outline-offset:1px}
 .mus-counts{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 4px}
 .mc{display:inline-flex;align-items:center;gap:5px;background:var(--parch-2);padding:3px 8px 3px 4px;font-weight:700;box-shadow:inset 0 -3px 0 var(--parch-3)}
 .mc img{width:24px;height:24px}
@@ -242,10 +271,14 @@ body.playing .top{padding:0}
 .tool-pic{width:80px;height:80px}
 .pet-pic{width:96px;height:78px}
 .fx-pic{width:90px;height:78px}
+.deco-pic{width:132px;height:78px}   /* Spec 30: 44×26 at 3× */
 .site-grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
 .site-pic{display:block;width:100%;max-width:300px;height:auto}
 .unlock{display:flex;align-items:center;gap:10px;margin:12px 0 0;padding:8px 10px;background:#fff3c2;box-shadow:inset 0 0 0 3px var(--gold);animation:unlockPop .5s steps(4)}
-.unlock img{width:36px;height:36px;flex:0 0 auto}
+.unlock img{width:36px;height:36px;flex:0 0 auto;object-fit:contain}
+/* badges (Spec 29): a medal of 16×21 at 4× */
+.badge-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.badge-pic{width:64px;height:84px}
 .unlock .linkish{margin:2px 0 0;padding:0;font-size:15px}
 @keyframes unlockPop{0%{transform:scale(.9);opacity:0}100%{transform:none;opacity:1}}
 

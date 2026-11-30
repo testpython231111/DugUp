@@ -16,9 +16,10 @@ Ingen byggesteg: vanlige `<link>`/`<script src>` med relative stier, så `index.
 
 | Fil | Innhold |
 |---|---|
-| `index.html` (~160 linjer) | `<head>` (Vercel Analytics), HTML: header, `#scene`, seks `<section class="screen">`, footer, og script-taggene nederst i `<body>` |
+| `index.html` (~160 linjer) | `<head>` (Vercel Analytics), HTML: header, `#scene`, ni `<section class="screen">`, footer, og script-taggene nederst i `<body>` |
 | `css/style.css` | `@font-face` (`DugUp Digits` som base64, `Pixelify Sans` fra `fonts/`), all CSS (`:root`-tokens øverst) |
 | `favicon.png`, `apple-touch-icon.png`, `og.png` | Fanen, hjemskjermen og forhåndsvisning av lenker (1200×630). Laget av logo-hodet og scenen (Spec 18). |
+| `manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png` | Installerbar app (Spec 34). `app.js` legger til manifestet og registrerer `sw.js` bare over http(s). `sw.js` henter alltid fra nettet først og bruker cachen (`CACHE`, nå `dugup-v1`) bare når nettet svikter. Den cacher bare spillets egne filer (`CORE`) og rører aldri `/_vercel/`. Bytt navn på `CACHE` når fillisten endres. Ikonene er `apple-touch-icon.png` skalert med hele tall. |
 | `fonts/` | `pixelify-sans-latin.woff2` og `-latin-ext.woff2` (variable, 400–700) og `OFL.txt` (Spec 15). |
 | `.vercelignore` | Holder `context/`, `tools/`, `.github/`, `CLAUDE.md`, `README.md` og `package.json` utenfor dugup.eu (Spec 15). Bare spillet publiseres. |
 | `.gitattributes` | LF overalt, også i Windows-arbeidskopier (Spec 15). |
@@ -44,7 +45,8 @@ Ingen byggesteg: vanlige `<link>`/`<script src>` med relative stier, så `index.
 | | `RARITY` (RARITY_DATA, RARITY_MONTH, applyRarity, summaryFor, updateBadge) |
 | | `SOUND` |
 | | `SCENE` (ERAS, PHASES, canvas-animasjon) |
-| | `GAME` (state, skjermer, runder, resultater, museum, wardrobe, archive, deling). `bestFind()` velger funnet som vises på kassa i leiren: høyeste tier, så nyeste, så navn. `applyTrophy()` sender tieren til `Scene.setTrophy` ved oppstart og etter hver runde (Spec 26). Minisprites for trofeet ligger i `SPR` (`soilM` … `crownM`), og `TIERS[t].mini` peker på dem |
+| | `BADGES` (16 merker med mål, metall og emblem fra `SPR`, Spec 29) og `DECOS` (pynt i leiren, låst opp av merker, Spec 30). Måltypene `total`, `tiers`, `cats` og `badges` regnes ut i `progress()`. Ingen merker har et `badges`-mål. |
+| | `GAME` (state, skjermer, runder, resultater, museum, wardrobe, archive, deling). `openBadges` og `medalCanvas` (Spec 29). `openArchive(step)` viser alle digs siden Dig #1 som en kalender, én måned om gangen (Spec 32). `openStats`, `savedDigs` og `catStats` (Spec 33). `shareCard` og `sharePicture` lager delingsbildet av scenen og deler eller lagrer det (Spec 31). `defaultSite` gir `yule` i desember, `easter` fra palmesøndag til andre påskedag (`easterDate`) og `lunar` i 15 dager fra kinesisk nyttår (`LUNAR_NY`, 2027–2036), ellers `meadow` (Spec 22, 35). `bestFind()` velger funnet som vises på kassa i leiren: høyeste tier, så nyeste, så navn. `applyTrophy()` sender tieren til `Scene.setTrophy` ved oppstart og etter hver runde (Spec 26). Minisprites for trofeet ligger i `SPR` (`soilM` … `crownM`), og `TIERS[t].mini` peker på dem |
 | | `BOOT` (init + event listeners, `window.__dugup` test-hook) |
 
 ## Dataformat — `PROMPT_DATA`
@@ -92,7 +94,7 @@ Begge scriptene sender `User-Agent: DugUpRarity/1.0 (https://dugup.eu)`, venter 
 ## System Boundaries
 - **Data** (`PROMPT_DATA`) inneholder ingen logikk.
 - **Matching** (`normalize`, `matchAnswer`) er rene funksjoner uten DOM — skal forbli testbare i Node.
-- **Scene** og **Sound** eksponerer kun et lite API (`Scene.setDepth/setSkin/setTool/setPet/setEffect/setTrophy/setSite/skip/hooks`, `Sound.dig/find/click…`) og vet ingenting om spillregler.
+- **Scene** og **Sound** eksponerer kun et lite API (`Scene.setDepth/setSkin/setTool/setPet/setEffect/setTrophy/setSite/setDeco/skip/hooks`, `Sound.dig/find/click…`) og vet ingenting om spillregler.
 - **GAME** er eneste lag som leser/skriver `state` og `localStorage`.
 
 ## Storage Model (`localStorage`, nøkler med prefiks `dugup:`)
@@ -105,10 +107,11 @@ Begge scriptene sender `User-Agent: DugUpRarity/1.0 (https://dugup.eu)`, venter 
 | `dugup:tool` | Valgt verktøy-id (Spec 23). Ukjent eller ikke låst opp gir `spade` |
 | `dugup:pet` | Valgt kjæledyr-id (Spec 24). Ukjent eller ikke låst opp gir `none` |
 | `dugup:fx` | Valgt funn-effekt-id (Spec 25). Ukjent eller ikke låst opp gir `confetti` |
-| `dugup:site` | Valgt dig site-id (Spec 21). Ukjent eller manglende gir `defaultSite()`: `yule` i desember, ellers `meadow` (Spec 22) |
+| `dugup:site` | Valgt dig site-id (Spec 21). Ukjent eller manglende gir `defaultSite()`: `yule` i desember, `easter` rundt påske, `lunar` rundt kinesisk nyttår, ellers `meadow` (Spec 22, 35) |
+| `dugup:deco` | Valgt pynt i leiren (Spec 30). Ukjent eller ikke låst opp gir `none` |
 | `dugup:muted` | Bool |
 
-Backup (Spec 16): `backupCode()` pakker alle nøklene over som `DUGUP1.` + base64-JSON, og `restoreBackup()` erstatter dem etter at `decodeBackup()` har sjekket typer og fjernet `<>"`. En ny nøkkel må legges til i `BACKUP_KEY` og valideringen, ellers blir den ikke med. Valgte id-er (`skin`, `site`, `tool` …) står i `BACKUP_IDS` og beholdes bare som strenger.
+Backup (Spec 16): `backupCode()` pakker alle nøklene over som `DUGUP1.` + base64-JSON, og `restoreBackup()` erstatter dem etter at `decodeBackup()` har sjekket typer og fjernet `<>"`. En ny nøkkel må legges til i `BACKUP_KEY` og valideringen, ellers blir den ikke med. Valgte id-er (`skin`, `site`, `tool`, `deco` …) står i `BACKUP_IDS` og beholdes bare som strenger.
 
 ## Invarianter (skal ALDRI brytes)
 1. **Daglig rotasjon er deterministisk og stabil.** Digs leses fra de frosne sesongene i `ROTATION`, og `EPOCH` = 22. nov 2026 er Dig #1. Låste digs (snapshoten og til og med i dag + 14 dager) endres aldri. Id-er i `ROTATION` fjernes eller omdøpes aldri. Nye id-er settes kun inn etter de låste digsene, med `--add-prompt` (se «Slik legger du til et nytt prompt»). Et prompt som står i `ROTATION` kan ikke slettes fra `PROMPT_DATA`.
@@ -118,4 +121,4 @@ Backup (Spec 16): `backupCode()` pakker alle nøklene over som `DUGUP1.` + base6
 5. **Eksisterende `localStorage`-format er bakoverkompatibelt.** Nye felt må ha default (se `getStats()`-mønsteret). Aldri endre betydningen av et eksisterende felt.
 6. **Alt brukerinput og all data som settes inn i HTML går gjennom `esc()`.**
 7. **Appen må fungere uten Wikipedia.** Spillet kaller ikke Wikipedia (kun lenker). Mangler `rarity.js` eller et svar i den, brukes offline-tier. Mangler `summaries.js` (eller er den ikke lastet ennå), vises ingen oppsummering.
-8. **Ingen dato-logikk med UTC vs. lokal tid blandes ad hoc** — bruk `dateKey`, `dayNumber`, `dateKeyAgo`.
+8. **Ingen dato-logikk med UTC vs. lokal tid blandes ad hoc** — bruk `dateKey`, `dayNumber`, `dateKeyAgo`. Datoer i kalenderen og statistikken lages kl. 12 lokal tid.
