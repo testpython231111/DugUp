@@ -313,6 +313,13 @@ const SKINS = [
    pal:{n:'#efe6d2', r:'#c8442f', R:'#8f2a1f', c:'#efe6d2', C:'#c7b997', l:'#c8442f', B:'#7a5134', P:'#3b3f5c', p:'#4d5275', k:'#2b1a10'},
    rows:{0:'....oooo....', 1:'..ooKKKKoo..', 2:'.oKKKnKKKKo.', 3:'ooKKKKKKKKoo', 4:'oaaaaaaaaaao', 6:'..oSssKKKsso'},
    arms:['#c7b997', '#efe6d2'], noBlink:true},
+  // Spec 22: only a dig played in December unlocks it (a December result in dugup:daily), and then it stays
+  {id:'santa', name:'Father Christmas', desc:'Red coat, white beard, one spade. The elves dig the other eleven months.', req:{type:'december', n:1},
+   pal:{r:'#c8442f', R:'#8f2a1f', n:'#f4f1e8', N:'#cfc6b4', c:'#c8442f', C:'#8f2a1f', K:'#1f1b1b', y:'#ffd84a', P:'#8f2a1f', p:'#c8442f', k:'#1f1b1b'},
+   // the hat flops to the back with the bobble at ear height; the beard covers the chin and the collar
+   rows:{0:'....oooo....', 1:'...orrrrRo..', 2:'.oorrrrrrRo.', 3:'nnrrrrrrrRRo', 4:'nnonnnnnnnNo',
+         7:'..oSnnnnnnno', 8:'...onnnnnNo.', 9:'..ornnnnRo..', 10:'..occcccCo..', 11:'..occcccCo..', 12:'..oKKyyKKo..', 13:'..onnnnnNo..'},
+   arms:['#8f2a1f', '#c8442f'], hands:['#cfc6b4', '#f4f1e8']},
   {id:'golden', name:'Golden Digger', desc:'One hundred digs. Solid gold, shovel included.', req:{type:'digs', n:100},
    pal:{h:'#ffd84a', H:'#d79a1e', b:'#fff6c9', c:'#ffd84a', C:'#d79a1e', l:'#fff6c9', B:'#d79a1e', r:'#fff6c9', R:'#efc47c', P:'#d79a1e', p:'#ffd84a', k:'#a87a1e'},
    arms:['#d79a1e', '#ffd84a'], blade:'#ffd84a', bladeHi:'#fff6c9', sparkle:true}
@@ -322,7 +329,8 @@ const REQ_TEXT = {
   streak: n => 'Keep a ' + n + '-day streak',
   museum: n => 'Put ' + n + ' finds in your museum',
   depth: n => 'Dig ' + n + ' m deep in one go',
-  perfect: () => 'Find something on all 7 prompts in one dig'
+  perfect: () => 'Find something on all 7 prompts in one dig',
+  december: () => 'Only in December: play a dig that month'
 };
 function skinById(id){ return SKINS.find(s => s.id === id) || SKINS[0]; }
 const skinCache = {};
@@ -1782,18 +1790,26 @@ function museumAdd(p, a, tier){
 function museumCount(){ return Object.keys(museumGet()).length; }
 
 /* ---------- outfits ---------- */
-function skinHave(sk, st, mus){
-  if (!sk.req) return 0;
-  const r = sk.req.type;
-  return r === 'digs' ? st.digs : r === 'streak' ? Math.max(st.bestStreak, st.streak) : r === 'museum' ? mus : r === 'depth' ? st.maxDepth : r === 'perfect' ? st.perfect : 0;
+// What the player has done so far, read once for checking many goals. December digs are counted from the saved
+// results (dugup:daily:YYYY-12-DD), so the December outfit needs no storage of its own (Spec 22).
+function progress(){
+  return {st: getStats(), museum: museumCount(), december: store.keys().filter(k => /^dugup:daily:\d{4}-12-\d{2}$/.test(k)).length};
 }
-function skinUnlocked(sk, st, mus){ return !sk.req || skinHave(sk, st, mus) >= sk.req.n; }
-function unlockedIds(){ const st = getStats(), mus = museumCount(); return SKINS.filter(sk => skinUnlocked(sk, st, mus)).map(sk => sk.id); }
+function goalHave(req, pr){
+  if (!req) return 0;
+  const r = req.type, st = pr.st;
+  return r === 'digs' ? st.digs : r === 'streak' ? Math.max(st.bestStreak, st.streak) : r === 'museum' ? pr.museum : r === 'depth' ? st.maxDepth
+    : r === 'perfect' ? st.perfect : r === 'december' ? pr.december : 0;
+}
+function goalMet(req, pr){ return !req || goalHave(req, pr) >= req.n; }
+function unlockedIds(){ const pr = progress(); return SKINS.filter(sk => goalMet(sk.req, pr)).map(sk => sk.id); }
 function currentSkin(){ const id = store.get('dugup:skin', 'explorer'); return unlockedIds().includes(id) ? id : 'explorer'; }
 function applySkin(){ const id = currentSkin(); Scene.setSkin(id); $('logoIcon').src = headURL(skinById(id)); }
 
 /* ---------- dig sites (Spec 21): no goals, every site is open ---------- */
-function currentSite(){ const id = store.get('dugup:site', 'meadow'); return SITES.some(s => s.id === id) ? id : 'meadow'; }
+// Christmas Camp is the default in December, but only for players who have not picked a site themselves (Spec 22)
+function defaultSite(d){ return (d || new Date()).getMonth() === 11 ? 'yule' : 'meadow'; }
+function currentSite(){ const id = store.get('dugup:site', null); return SITES.some(s => s.id === id) ? id : defaultSite(); }
 function applySite(){ Scene.setSite(currentSite()); }
 
 /* ---------- backup: all progress as one text code (Spec 16) ---------- */
@@ -2137,7 +2153,7 @@ function openMuseum(){
 
 /* ---------- wardrobe ---------- */
 function openWardrobe(){
-  const st = getStats(), mus = museumCount(), cur = currentSkin(), curSite = currentSite();
+  const pr = progress(), cur = currentSkin(), curSite = currentSite();
   const sg = $('siteGrid'); sg.innerHTML = '';
   for (const si of SITES){
     const card = document.createElement('div');
@@ -2158,7 +2174,7 @@ function openWardrobe(){
   }
   const g = $('wardGrid'); g.innerHTML = '';
   for (const sk of SKINS){
-    const ok = skinUnlocked(sk, st, mus), have = skinHave(sk, st, mus);
+    const ok = goalMet(sk.req, pr), have = goalHave(sk.req, pr);
     const card = document.createElement('div');
     card.className = 'ward-card' + (ok ? '' : ' locked') + (sk.id === cur ? ' on' : '');
     const cv = document.createElement('canvas'); cv.width = 22; cv.height = 23; cv.className = 'px ward-pic';
@@ -2265,6 +2281,6 @@ document.addEventListener('keydown', e => {
 });
 
 // test hook (harmless in production)
-window.__dugup = {PROMPTS, matchAnswer, normalize, pickRound, dailyPrompts, practicePrompts, seasonOrder, seasonIds, FROZEN_SEASONS, RARITY_MONTH, summaryFor, suggestURL, encodeBackup, decodeBackup, backupCode, restoreBackup, state, Scene, Sound, SKINS, SITES, currentSite, unlockedIds, openWardrobe, openMuseum, openArchive};
+window.__dugup = {PROMPTS, matchAnswer, normalize, pickRound, dailyPrompts, practicePrompts, seasonOrder, seasonIds, FROZEN_SEASONS, RARITY_MONTH, summaryFor, suggestURL, encodeBackup, decodeBackup, backupCode, restoreBackup, state, Scene, Sound, SKINS, SITES, currentSite, defaultSite, unlockedIds, openWardrobe, openMuseum, openArchive};
 })();
 

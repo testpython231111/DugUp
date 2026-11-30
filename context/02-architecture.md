@@ -38,7 +38,7 @@ Ingen byggesteg: vanlige `<link>`/`<script src>` med relative stier, så `index.
 | | `CONFIG` (ROUND_SIZE, TIME_LIMIT, EPOCH, TIERS) |
 | | `SMALL UTILS` (store, hashStr, mulberry32, shuffle, esc, datoer) |
 | | `PIXEL ART` (PAL, SPR, sprCanvas, frames) |
-| | `OUTFITS` (SKINS, palettbytter) |
+| | `OUTFITS` (SKINS, palettbytter). Mål sjekkes med `progress()` (stats, museum, desember-digs), `goalHave` og `goalMet` (Spec 22) |
 | | `DIG SITES` (SITES: temaer for scenen over bakken, Spec 21) |
 | | `TEXT NORMALISATION & MATCHING` (normalize, lev, buildPrompts, matchAnswer, fuzzyFind, KNOWN, pickRound, seasonOrder, generateSeason, dailyPrompts) |
 | | `RARITY` (RARITY_DATA, RARITY_MONTH, applyRarity, summaryFor, updateBadge) |
@@ -102,7 +102,7 @@ Begge scriptene sender `User-Agent: DugUpRarity/1.0 (https://dugup.eu)`, venter 
 | `dugup:daily:YYYY-MM-DD` | Resultatet av digen den dagen (én nøkkel per dag) |
 | `dugup:museum` | `{ "<promptId>|<display>": {t, p, q, w, a, n, d} }` |
 | `dugup:skin` | Valgt outfit-id |
-| `dugup:site` | Valgt dig site-id (Spec 21). Ukjent eller manglende gir `meadow` |
+| `dugup:site` | Valgt dig site-id (Spec 21). Ukjent eller manglende gir `defaultSite()`: `yule` i desember, ellers `meadow` (Spec 22) |
 | `dugup:muted` | Bool |
 
 Backup (Spec 16): `backupCode()` pakker alle nøklene over som `DUGUP1.` + base64-JSON, og `restoreBackup()` erstatter dem etter at `decodeBackup()` har sjekket typer og fjernet `<>"`. En ny nøkkel må legges til i `BACKUP_KEY` og valideringen, ellers blir den ikke med.

@@ -6,9 +6,16 @@ _Eneste kontekstfil som oppdateres kontinuerlig. Oppdater før og etter hver arb
 **Fase 1 — Robusthet og vedlikeholdbarhet.** Spillet er lansert (Dig #1 = 22. nov 2026). Spec 01–11 er merget: tester, stabil rotasjon fryst til jan 2028, filer delt opp, sjeldenhet og oppsummeringer forhåndsberegnet, to visuelle feil rettet (Spec 07), GitHub kjører testene ved hver push og daglig (Spec 08), matchingen godkjenner ikke lenger feil navn som et annet svar (Spec 09), og guder og kriger har fått svar fra Wikipedia (Spec 10). Alle 150 prompts har fått skrivemåter fra Wikipedia (Spec 11). Eier har sjekket Spec 04–06 på dugup.eu og sier at alt ser bra ut.
 
 ## In Progress
-_Ingenting._
+- [ ] 2026-11-30: Eier sa «Ja fiks alt» om forslagene til mer kosmetikk. Seks specs, én om gangen, på branchen `cosmetics` (ingen commit før eier ber om det):
+  - **Spec 22:** julefigur og Christmas Camp i desember (først, fordi desember starter 1. des)
+  - **Spec 23:** verktøy
+  - **Spec 24:** kjæledyr
+  - **Spec 25:** funn-effekter
+  - **Spec 26:** trofé i leiren
+  - **Spec 27:** seks nye dig sites
 
 ## Completed
+- [x] 2026-11-30: **Spec 22 — Julefigur og Christmas Camp i desember.** Ny figur, Father Christmas, med den nye måltypen `december`. Den låses opp av en dig som er lagret under en desember-dato (`dugup:daily:ÅÅÅÅ-12-DD`), så den trenger ingen ny lagring. Spillere som ikke har valgt plass selv, får Christmas Camp i desember (`defaultSite`). Den som har valgt Meadow, beholder Meadow. `skinHave` er erstattet av `progress`/`goalHave`/`goalMet`, som de neste specene bruker. Testen som krevde `meadow` uten valg, ville blitt rød hver desember og bruker nå `defaultSite()`. 39 tester grønne. Headless Edge med falsk dato (30. nov, 1. og 2. des, 1. jan): riktig plass, figuren er låst og låst opp som den skal, og ingen konsollfeil utenom Vercel Analytics over `file://`. Ikke committet.
 - [x] 2026-11-27: **Spec 21 — Dig sites.** Fire nye temaer for scenen over bakken: Christmas Camp, Viking Fjord, Giza og Cherry Blossom, i tillegg til Meadow (dagens). Alle er åpne fra start og velges øverst i Wardrobe, med en forhåndsvisning av hver plass. Valget lagres i `dugup:site` og er med i backup. 37 tester grønne. Headless Edge: alle plasser i dag, natt og daggry på 1100 px og dag på 390 px, Giza på 60 og 300 m, og Wardrobe med 5 plasser og 14 figurer. Valget huskes etter omlasting. Eneste konsollfeil er Vercel Analytics over `file://`. Meadow er piksel-identisk med `main` i alle fem døgnfaser, på begge bredder, på bakken og 250 m ned (sammenlignet med frosset animasjonstid). Merget til `main` og pushet 2026-11-27 etter beskjed fra eier. Ikke verifisert: ekte mobil og produksjon på dugup.eu.
 - [x] 2026-11-26: **Spec 20 — Utviklermodus fjernet.** Panelet bak `?dev` (commit 900c9e2) ble lagt ut og fjernet samme dag etter eiers beslutning («trenger ikke dette alikevel»). Koden finnes i git-historikken hvis den trengs igjen.
 - [x] 2026-11-26: **Spec 19 — Flere figurer.** Fire nye figurer: Aviator (400 m), Samurai (streak 14), Monk (75 digs) og Pirate (100 funn). Til sammen 14. Hver er en palett pluss nye hatterader. 35 tester grønne. Headless Edge: Wardrobe og scenen viser dem, uten konsollfeil. Pushet rett til `main` etter eiers beslutning.

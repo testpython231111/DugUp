@@ -601,7 +601,7 @@ test('outfits: unique ids, 12-wide torso rows and a goal the game knows (Spec 19
   assert.equal(ids[0], 'explorer');
   for (const s of G.SKINS){
     for (const k in s.rows || {}){ assert.ok(+k >= 0 && +k < 14, `${s.id}: row ${k}`); assert.equal(s.rows[k].length, 12, `${s.id}: row ${k} is not 12 wide`); }
-    if (s.req){ assert.ok(['digs', 'streak', 'museum', 'depth', 'perfect'].includes(s.req.type), `${s.id}: goal ${s.req.type}`); assert.ok(s.req.n >= 1); }
+    if (s.req){ assert.ok(['digs', 'streak', 'museum', 'depth', 'perfect', 'december'].includes(s.req.type), `${s.id}: goal ${s.req.type}`); assert.ok(s.req.n >= 1); }
     if (s.req && s.req.type === 'depth') assert.ok(s.req.n <= 7 * 100, `${s.id}: deeper than a perfect dig can reach`);
     for (const c of Object.values(s.pal || {})) assert.match(c, /^#[0-9a-f]{6}$/i, `${s.id}: colour ${c}`);
   }
@@ -641,7 +641,29 @@ test('dig sites: the choice is in the backup, and anything but a string is dropp
   assert.equal(ok['dugup:site'], 'fjord');
   const bad = G.decodeBackup(G.encodeBackup({ 'dugup:site': { x: 1 }, 'dugup:skin': 'viking' }));
   assert.ok(!('dugup:site' in bad));
-  assert.equal(G.currentSite(), 'meadow', 'no choice stored means the original site');
+  assert.equal(G.currentSite(), G.defaultSite(), 'no choice stored means the default site');
+});
+
+test('december: Christmas Camp is the default in December only, and a site the player picked always wins (Spec 22)', () => {
+  assert.equal(G.defaultSite(new Date(2026, 11, 1)), 'yule');
+  assert.equal(G.defaultSite(new Date(2026, 11, 31, 23, 59)), 'yule');
+  assert.equal(G.defaultSite(new Date(2026, 10, 30, 23, 59)), 'meadow');
+  assert.equal(G.defaultSite(new Date(2027, 0, 1)), 'meadow');
+  const g = loadGame(HTML);
+  for (const id of ['meadow', 'fjord']){ g.localStorage.setItem('dugup:site', JSON.stringify(id)); assert.equal(g.currentSite(), id); }
+  g.localStorage.setItem('dugup:site', JSON.stringify('nowhere'));
+  assert.equal(g.currentSite(), g.defaultSite(), 'an unknown site falls back to the default');
+});
+
+test('december: only a dig saved under a December date unlocks Father Christmas (Spec 22)', () => {
+  const g = loadGame(HTML);
+  const res = { mode: 'daily', score: 10, rows: [{ tier: 1, pts: 10 }] };
+  assert.ok(g.SKINS.some(s => s.id === 'santa' && s.req.type === 'december'));
+  g.localStorage.setItem('dugup:stats', JSON.stringify({ digs: 40, streak: 3, bestStreak: 3, maxDepth: 300, perfect: 0 }));
+  g.localStorage.setItem('dugup:daily:2026-11-30', JSON.stringify(res));
+  assert.ok(!g.unlockedIds().includes('santa'), 'a November dig unlocked it');
+  g.localStorage.setItem('dugup:daily:2026-12-05', JSON.stringify(res));
+  assert.ok(g.unlockedIds().includes('santa'), 'a December dig did not unlock it');
 });
 
 test('feedback: "Should this count?" opens a prefilled GitHub issue with the prompt and the answer (Spec 14)', () => {
