@@ -44,7 +44,7 @@ Ingen byggesteg: vanlige `<link>`/`<script src>` med relative stier, så `index.
 | | `RARITY` (RARITY_DATA, RARITY_MONTH, applyRarity, summaryFor, updateBadge) |
 | | `SOUND` |
 | | `SCENE` (ERAS, PHASES, canvas-animasjon) |
-| | `GAME` (state, skjermer, runder, resultater, museum, wardrobe, archive, deling) |
+| | `GAME` (state, skjermer, runder, resultater, museum, wardrobe, archive, deling). `bestFind()` velger funnet som vises på kassa i leiren: høyeste tier, så nyeste, så navn. `applyTrophy()` sender tieren til `Scene.setTrophy` ved oppstart og etter hver runde (Spec 26). Minisprites for trofeet ligger i `SPR` (`soilM` … `crownM`), og `TIERS[t].mini` peker på dem |
 | | `BOOT` (init + event listeners, `window.__dugup` test-hook) |
 
 ## Dataformat — `PROMPT_DATA`
@@ -92,7 +92,7 @@ Begge scriptene sender `User-Agent: DugUpRarity/1.0 (https://dugup.eu)`, venter 
 ## System Boundaries
 - **Data** (`PROMPT_DATA`) inneholder ingen logikk.
 - **Matching** (`normalize`, `matchAnswer`) er rene funksjoner uten DOM — skal forbli testbare i Node.
-- **Scene** og **Sound** eksponerer kun et lite API (`Scene.setDepth/setSkin/setTool/setPet/setEffect/setSite/skip/hooks`, `Sound.dig/find/click…`) og vet ingenting om spillregler.
+- **Scene** og **Sound** eksponerer kun et lite API (`Scene.setDepth/setSkin/setTool/setPet/setEffect/setTrophy/setSite/skip/hooks`, `Sound.dig/find/click…`) og vet ingenting om spillregler.
 - **GAME** er eneste lag som leser/skriver `state` og `localStorage`.
 
 ## Storage Model (`localStorage`, nøkler med prefiks `dugup:`)

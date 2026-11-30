@@ -772,6 +772,32 @@ test('effects: an effect that is not unlocked gives confetti, and the choice is 
   assert.ok(!('dugup:fx' in G.decodeBackup(G.encodeBackup({ 'dugup:fx': ['x'], 'dugup:skin': 'miner' }))));
 });
 
+test('trophy: every tier with finds has a small sprite that fits on the crate (Spec 26)', () => {
+  for (let t = 1; t < G.TIERS.length; t++){
+    const name = G.TIERS[t].mini, rows = G.SPR[name];
+    assert.ok(rows, `tier ${t}: no sprite "${name}"`);
+    assert.ok(rows.length >= 4 && rows.length <= 8, `${name}: height ${rows.length}`);
+    for (const r of rows){
+      assert.equal(r.length, 7, `${name}: row "${r}" is not as wide as the crate`);
+      for (const ch of r) assert.ok(ch === '.' || G.PAL[ch], `${name}: "${ch}" is not in PAL`);
+    }
+  }
+  assert.ok(!G.TIERS[0].mini, 'a rock is never a trophy');
+});
+
+test('trophy: the best find is the highest tier, then the newest, then by name; none without finds (Spec 26)', () => {
+  const g = loadGame(HTML);
+  assert.equal(g.bestFind(), null);
+  const f = (t, a, d) => ({ t, p: 'rome', q: 'q', w: a, a, n: 1, ...(d ? { d } : {}) });
+  const museum = { 'a|Nero': f(3, 'Nero', '2026-11-29'), 'a|Otho': f(5, 'Otho'), 'a|Galba': f(5, 'Galba', '2026-11-20'), 'a|Vitellius': f(5, 'Vitellius', '2026-11-25'), 'a|Bad': { t: 9, a: 'Bad' } };
+  g.localStorage.setItem('dugup:museum', JSON.stringify(museum));
+  assert.equal(g.bestFind().a, 'Vitellius');
+  museum['a|Agrippa'] = f(5, 'Agrippa', '2026-11-25'); g.localStorage.setItem('dugup:museum', JSON.stringify(museum));
+  assert.equal(g.bestFind().a, 'Agrippa', 'same tier and day: by name');
+  museum['a|Pertinax'] = f(6, 'Pertinax'); g.localStorage.setItem('dugup:museum', JSON.stringify(museum));
+  assert.equal(g.bestFind().a, 'Pertinax', 'a higher tier wins even without a date');
+});
+
 test('feedback: "Should this count?" opens a prefilled GitHub issue with the prompt and the answer (Spec 14)', () => {
   const p = G.PROMPTS.find(x => x.id === 'rome');
   const u = new URL(G.suggestURL(p, '  Nerva <b>"&</b>  '));

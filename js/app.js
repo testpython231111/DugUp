@@ -10,14 +10,15 @@ const SHARE_URL = 'dugup.eu';
 const EPOCH = Date.UTC(2026, 10, 22); // Dig #1 = 22 Nov 2026
 const FEEDBACK_URL = 'https://github.com/testpython231111/DugUp/issues/new'; // "Should this count?" (Spec 14): a link, no backend
 
+// mini: the small version that stands on the crate at camp when it is the best find in the museum (Spec 26)
 const TIERS = [
   {name:'Just a Rock',          pts:0,   emoji:'🪨', spr:'rock'},
-  {name:'Topsoil',              pts:10,  emoji:'🟫', spr:'soil'},
-  {name:'Pottery Shard',        pts:15,  emoji:'🏺', spr:'shard'},
-  {name:'Old Coin',             pts:30,  emoji:'🪙', spr:'coin'},
-  {name:'Relic',                pts:60,  emoji:'🗿', spr:'relic'},
-  {name:'Lost Scroll',          pts:85,  emoji:'📜', spr:'scroll'},
-  {name:'Forgotten by History', pts:100, emoji:'👑', spr:'crown'}
+  {name:'Topsoil',              pts:10,  emoji:'🟫', spr:'soil',   mini:'soilM'},
+  {name:'Pottery Shard',        pts:15,  emoji:'🏺', spr:'shard',  mini:'shardM'},
+  {name:'Old Coin',             pts:30,  emoji:'🪙', spr:'coin',   mini:'coinM'},
+  {name:'Relic',                pts:60,  emoji:'🗿', spr:'relic',  mini:'relicM'},
+  {name:'Lost Scroll',          pts:85,  emoji:'📜', spr:'scroll', mini:'scrollM'},
+  {name:'Forgotten by History', pts:100, emoji:'👑', spr:'crown',  mini:'crownM'}
 ];
 const TIER_BLURB = [
   '', 'Everybody digs this one up.', 'A common find &mdash; still counts!', 'Now we\'re getting somewhere.',
@@ -235,7 +236,14 @@ const SPR = {
     '.n.n.n.nnnnnn.',
     '..............'
   ],
-  lantern:['.o.','oyo','yfy','.o.']
+  lantern:['.o.','oyo','yfy','.o.'],
+  // the trophies on the crate (Spec 26): at most as wide as the crate (7)
+  soilM:['..L.L..','...G...','..oGo..','.oddDo.','oddDdDo','.ooooo.'],
+  shardM:['.oo....','otToo..','oqqqqo.','ottTTTo','.oTtTo.','..ooo..'],
+  coinM:['..ooo..','.oyyyo.','oygyYYo','oyYyyYo','oyyYYYo','.oYYYo.','..ooo..'],
+  relicM:['...o...','..oyo..','.oyyYo.','oyvvyYo','oyvVYYo','.oyYYo.','..ooo..'],
+  scrollM:['ooooooo','oQqqqQo','.oDDqo.','.oqqqo.','.oqDDo.','.oqvqo.','oQqqqQo','ooooooo'],
+  crownM:['o..o..o','oyoyoyo','oyyyyYo','oyvyuYo','oYYYYYo','.ooooo.']
 };
 
 const sprCache = {};
@@ -1029,6 +1037,7 @@ const Scene = (function(){
   let phase = phaseAt(new Date()), PH = PHASES[phase], phaseCheck = 0, forcedPhase = null, stars = [];
   let site = SITES[0], fall = [];
   let pet = null, petPal = null, petX = null, petHopT = -9, petHops = 0;
+  let trophy = 0;   // tier of the best find in the museum, shown on the crate (Spec 26); 0 = none
   const hooks = {impact(){}, toss(){}, clonk(){}, find(){}};
   // soil colours of an era; a site may recolour a layer (Giza's sandy topsoil)
   const ecol = e => (site.soil && site.soil[ERAS.indexOf(e)]) || e.c;
@@ -1586,6 +1595,9 @@ const Scene = (function(){
     drawCamp(g, rnd);
   }
 
+  // the supply crate right of the tent: its left edge, and how high its top (with snow) is above the ground
+  function crateX(){ return Math.max(3, cx - 46) + 21; }
+  function crateH(){ return site.snowy ? 7 : 6; }
   function drawCamp(g, rnd){
     const base = SKY;
     for (let i=0;i<4;i++){
@@ -1594,7 +1606,7 @@ const Scene = (function(){
       drawTree(g, x, ty);
     }
     const snow = '#f4f8fc', snowS = '#d8e3ee';
-    const tx = Math.max(3, cx - 46), tw = 19, th = 12, apex = tx + 9;
+    const tx = Math.max(3, cx - 46), th = 12, apex = tx + 9;
     for (let r=0;r<th;r++){
       const half = Math.floor(r * 9 / (th - 1)), y = base - th + r;
       for (let x=apex-half;x<=apex+half;x++){
@@ -1609,11 +1621,17 @@ const Scene = (function(){
     for (let r=6;r<th;r++){ const half = Math.floor((r - 6)*3/5); g.fillRect(apex - half, base - th + r, half*2 + 1, 1); }
     g.fillStyle = '#5a3a20'; g.fillRect(apex, base - th - 3, 1, 3);
     g.fillStyle = site.flag; g.fillRect(apex + 1, base - th - 3, 3, 2);
-    const crx = tx + tw + 2;
+    const crx = crateX();
     g.fillStyle = '#5a3a20'; g.fillRect(crx, base - 6, 7, 6);
     g.fillStyle = '#b07a42'; g.fillRect(crx + 1, base - 5, 5, 4);
     g.fillStyle = '#7d5230'; g.fillRect(crx + 1, base - 3, 5, 1); g.fillRect(crx + 3, base - 5, 1, 4);
-    if (site.snowy){ g.fillStyle = snow; g.fillRect(crx, base - 7, 7, 1); g.fillRect(crx + 1, base - 8, 4, 1); }
+    if (site.snowy){ g.fillStyle = snow; g.fillRect(crx, base - 7, 7, 1); if (!trophy) g.fillRect(crx + 1, base - 8, 4, 1); }
+    // the best find in the museum on a red cushion on the crate (Spec 26)
+    if (trophy){
+      const top = base - crateH(), mini = TIERS[trophy].mini;
+      g.fillStyle = '#a02a2a'; g.fillRect(crx + 1, top - 1, 5, 1); g.fillStyle = '#e04848'; g.fillRect(crx + 2, top - 1, 3, 1);
+      g.drawImage(sprCanvas(mini), crx, top - 1 - SPR[mini].length);
+    }
     const s = 'DUG UP', bw = textW(s) + 6, sx = cx + 22;
     if (sx + bw < W - 2){
       g.fillStyle = '#6e4524'; g.fillRect(sx + 2, base - 8, 1, 8); g.fillRect(sx + bw - 3, base - 8, 1, 8);
@@ -1785,6 +1803,14 @@ const Scene = (function(){
     ctx.save(); ctx.translate(sh, shakeT > 0.1 ? (Math.floor(t * 50) % 2) : 0);
     ctx.drawImage(off, 0, camR + SKY, W, H, 0, 0, W, H);
     drawSky(camR);
+    // a crown on the crate glints now and then, on one of its three points in turn
+    if (trophy === 6 && t % 2.6 < 0.36){
+      const k = t % 2.6, gx = crateX() + [1, 3, 5][Math.floor(t / 2.6) % 3], gy = -camR - crateH() - 1 - SPR.crownM.length + 1;
+      if (gy > -2 && gy < H + 2){
+        ctx.fillStyle = '#ffffff';
+        if (k < 0.08 || k > 0.28) ctx.fillRect(gx, gy, 1, 1); else { ctx.fillRect(gx - 1, gy, 3, 1); ctx.fillRect(gx, gy - 1, 1, 3); }
+      }
+    }
     drawShaft(camR, feet);
     drawHeap(camR);
     drawPet(camR);
@@ -1923,6 +1949,8 @@ const Scene = (function(){
     setSkin(id){ skin = skinById(id); },
     setTool(id){ tool = id || 'spade'; },
     setEffect(id){ effect = EFFECTS.some(x => x.id === id) ? id : 'confetti'; },
+    // the tier of the best find in the museum, for the crate at camp (Spec 26); before init() it is only remembered
+    setTrophy(tier){ tier = tier > 0 && TIERS[tier] ? tier : 0; if (tier === trophy) return; trophy = tier; if (off) build(); },
     // the icon of a find effect, centred in a small canvas (wardrobe, unlock box)
     previewEffect(c2, id){
       const e = EFFECTS.find(x => x.id === id) || EFFECTS[0], g = c2.getContext('2d');
@@ -2002,6 +2030,14 @@ function museumAdd(p, a, tier){
   store.set('dugup:museum', m);
 }
 function museumCount(){ return Object.keys(museumGet()).length; }
+// The find on display at camp (Spec 26): the highest tier, and of those the newest (finds saved before dates were
+// kept count as the oldest), then by name, so the choice never depends on the order of the stored keys.
+function bestFind(){
+  const list = Object.values(museumGet()).filter(e => e && e.t > 0 && TIERS[e.t] && typeof e.a === 'string');
+  list.sort((x, y) => y.t - x.t || String(y.d || '').localeCompare(String(x.d || '')) || x.a.localeCompare(y.a));
+  return list[0] || null;
+}
+function applyTrophy(){ const b = bestFind(); Scene.setTrophy(b ? b.t : 0); }
 
 /* ---------- outfits ---------- */
 // What the player has done so far, read once for checking many goals. December digs are counted from the saved
@@ -2309,6 +2345,7 @@ function finishRound(){
   }
   if (state.mode === 'daily' || state.mode === 'archive') store.set('dugup:daily:' + state.dayKey, res);
   store.set('dugup:stats', st);
+  applyTrophy();   // a new best find goes on the crate
   const before = state.unlocked0 || [];
   res.unlocks = unlockedKeys().filter(k => !before.includes(k));
   renderResults(res, true);
@@ -2391,6 +2428,9 @@ function openMuseum(){
   let c = '';
   for (let t = 6; t >= 1; t--) c += '<span class="mc' + (byTier[t] ? '' : ' dim') + '" title="' + TIERS[t].name + '"><img class="px" src="' + sprURL(TIERS[t].spr) + '" alt="">' + byTier[t] + '</span>';
   $('musCounts').innerHTML = c;
+  const b = bestFind();
+  $('musTrophy').innerHTML = b ? 'On display at camp: <b>' + esc(b.a) + '</b>, your best find (' + TIERS[b.t].name + ').' : '';
+  $('musTrophy').classList.toggle('hidden', !b);
   let h = '';
   for (let t = 6; t >= 1; t--){
     const items = list.filter(e => e.t === t).sort((x, y) => x.a.localeCompare(y.a));
@@ -2497,6 +2537,7 @@ Scene.hooks.toss = () => Sound.toss();
 Scene.hooks.clonk = () => Sound.clonk();
 Scene.hooks.find = tier => Sound.find(tier);
 applySite();
+applyTrophy();
 Scene.init();
 applySkin();
 applyTool();
@@ -2549,6 +2590,6 @@ document.addEventListener('keydown', e => {
 });
 
 // test hook (harmless in production)
-window.__dugup = {PROMPTS, matchAnswer, normalize, pickRound, dailyPrompts, practicePrompts, seasonOrder, seasonIds, FROZEN_SEASONS, RARITY_MONTH, summaryFor, suggestURL, encodeBackup, decodeBackup, backupCode, restoreBackup, state, Scene, Sound, SKINS, SITES, TOOLS, PETS, EFFECTS, KINDS, GOALS: Object.keys(REQ_TEXT), progress, goalHave, currentOf, unlockedKeys, currentSite, defaultSite, unlockedIds, openWardrobe, openMuseum, openArchive};
+window.__dugup = {PROMPTS, matchAnswer, normalize, pickRound, dailyPrompts, practicePrompts, seasonOrder, seasonIds, FROZEN_SEASONS, RARITY_MONTH, summaryFor, suggestURL, encodeBackup, decodeBackup, backupCode, restoreBackup, state, Scene, Sound, SKINS, SITES, TOOLS, PETS, EFFECTS, KINDS, TIERS, SPR, PAL, bestFind, GOALS: Object.keys(REQ_TEXT), progress, goalHave, currentOf, unlockedKeys, currentSite, defaultSite, unlockedIds, openWardrobe, openMuseum, openArchive};
 })();
 
