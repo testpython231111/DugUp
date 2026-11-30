@@ -241,6 +241,7 @@ body.playing .top{padding:0}
 .ward-tabs .small-btn{flex:1 1 auto;min-width:0;padding:4px 8px}
 .tool-pic{width:80px;height:80px}
 .pet-pic{width:96px;height:78px}
+.fx-pic{width:90px;height:78px}
 .site-grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
 .site-pic{display:block;width:100%;max-width:300px;height:auto}
 .unlock{display:flex;align-items:center;gap:10px;margin:12px 0 0;padding:8px 10px;background:#fff3c2;box-shadow:inset 0 0 0 3px var(--gold);animation:unlockPop .5s steps(4)}

@@ -333,6 +333,22 @@ const TOOLS = [
   {id:'hammer', name:'Mjölnir', desc:'Thor\'s hammer. Not technically a digging tool. Works anyway.', req:{type:'perfect', n:3}},
   {id:'excalibur', name:'Excalibur', desc:'Pulled from the stone, and now going back into the ground.', req:{type:'legend', n:5}}
 ];
+// Find effects (Spec 25): what bursts out when you dig up something rare. Confetti is the original (only on tier 6);
+// the others play from tier 4 (Relic) and grow with the tier. The icon is only for the wardrobe.
+const EFFECTS = [
+  {id:'confetti', name:'Confetti', desc:'The classic: a shower of paper for the finds history forgot.', req:null,
+   pal:{r:'#e04848', y:'#ffd84a', b:'#4aa3df', g:'#6abe30', p:'#ef7fa0'},
+   icon:['..r.....y....', '..r..g..y..b.', 'y.....g.....b', 'y..b......p..', '...b..r...p..', '.g....r..y...', '.g.p.....y.g.', '...p..b......', 'y.....b..r...', 'y..g.....r.b.', '...g..y.....b']},
+  {id:'fireworks', name:'Fireworks', desc:'Rockets for every proper find. Mind the tent.', req:{type:'digs', n:20},
+   pal:{y:'#ffd84a', r:'#e04848', w:'#fff6dc'},
+   icon:['......y......', '..y...y...y..', '...y.....y...', '......r......', '....r.w.r....', 'yy.r.www.r.yy', '....r.w.r....', '......r......', '...y.....y...', '..y...y...y..', '......y......']},
+  {id:'goldrain', name:'Gold Rain', desc:'It rains coins. Do not tell the tax collector.', req:{type:'museum', n:75},
+   pal:{y:'#ffd84a', Y:'#d79a1e', g:'#fff6c9'},
+   icon:['..oo.........', '.ogyo........', '.oyYo....oo..', '..oo....ogyo.', '........oyYo.', '...oo....oo..', '..ogyo.......', '..oyYo...o...', '...oo...oyo..', '........oYo..', '.........o...']},
+  {id:'lightning', name:'Lightning', desc:'The sky itself approves of your find.', req:{type:'streak', n:21},
+   pal:{y:'#ffd84a', w:'#fff6c9'},
+   icon:['.......oooo..', '......owyo...', '.....owyo....', '....owyo.....', '...owyyyyo...', '...ooooyo....', '.....owyo....', '....owyo.....', '...owo.......', '..owo........', '..oo.........']}
+];
 // Pets (Spec 24): two frames facing the shaft (the second wags the tail or ruffles the feathers), outline 'o' from PAL.
 // "No pet" has only an icon for the wardrobe (an empty bowl) and nothing in the scene.
 const PETS = [
@@ -1007,9 +1023,9 @@ const Scene = (function(){
   let W = 120, H = 84, S = 3, cx = 60, sL = 47, sR = 72, off = null;
   let depth = 0, depthT = 0, cam = -60, t = 0, last = 0;
   let parts = [], clouds = [], birds = [];
-  let shakeT = 0, flashA = 0, blink = 3, exclT = -9, sweatT = -9;
+  let shakeT = 0, flashA = 0, gloomA = 0, blink = 3, exclT = -9, sweatT = -9;
   let item = null, floatTxt = null, job = null;
-  let skin = SKINS[0], lampPos = null, tool = 'spade';
+  let skin = SKINS[0], lampPos = null, tool = 'spade', effect = 'confetti';
   let phase = phaseAt(new Date()), PH = PHASES[phase], phaseCheck = 0, forcedPhase = null, stars = [];
   let site = SITES[0], fall = [];
   let pet = null, petPal = null, petX = null, petHopT = -9, petHops = 0;
@@ -1215,17 +1231,65 @@ const Scene = (function(){
     const n = tier >= 6 ? 14 : tier >= 4 ? 8 : tier >= 3 ? 5 : 3;
     for (let i=0;i<n;i++) emit({type:'twinkle', x: fx + Math.random()*28 - 13, y: fy - 32 + Math.random()*18, vx: 0, vy: -4, g: 0, life: 0.5 + Math.random()*0.9, size: 1, col: '#fff6c9', ph: Math.random()*6});
     if (tier >= 5) flashA = tier === 6 ? 0.6 : 0.28;
+    if (effect !== 'confetti'){ if (tier >= 4) effectFX(tier, fx, fy); if (tier === 6) shakeT = 0.25; return; }
     if (tier === 6){
       const cols = ['#ffd84a','#e04848','#4aa3df','#6abe30','#fff6dc','#ef7fa0'];
       for (let i=0;i<40;i++) emit({type:'confetti', x: fx + Math.random()*56 - 28, y: fy - 56 - Math.random()*24, vx: 0, vy: 18 + Math.random()*24, g: 6, life: 1.8 + Math.random()*1.2, size: 1, col: cols[i % cols.length], ph: Math.random()*6});
       shakeT = 0.25;
     }
   }
+  // find effects (Spec 25), from tier 4 and more the rarer the find: rockets, falling coins or bolts onto the find.
+  // A particle with `wait` sits still and unseen until its turn, so the bursts come one after another.
+  const FW_COLS = ['#ffd84a', '#e04848', '#4aa3df', '#6abe30', '#ef7fa0'], FX_TYPES = ['rocket', 'ember', 'pop', 'coin', 'bolt'];
+  function effectFX(tier, fx, fy){
+    // `top` is the top of the picture once the camera has settled, so the effect fits short screens too
+    const k = tier === 6 ? 4 : tier === 5 ? 2 : 1, top = Math.round(camTarget()), deep = fy >= 0.5;
+    if (effect === 'fireworks'){
+      // at camp the rockets fly up on both sides of the digger, in the shaft they stay between its walls
+      for (let i=0;i<k;i++) emit({type:'rocket', x: fx + (i % 2 ? 1 : -1) * (deep ? 3 + Math.random()*6 : 8 + Math.random()*18), y: fy - 3, vx: (Math.random()*2 - 1)*(deep ? 3 : 6), vy: -70 - Math.random()*15, g: 40, life: 1.5, size: 1, col: FW_COLS[(i + Math.floor(Math.random()*5)) % FW_COLS.length], wait: i * 0.22, top: top + 18 + Math.random()*6});
+    } else if (effect === 'goldrain'){
+      // coins fall from the top of the picture, land on the ground (or the floor of the shaft) and blink out
+      for (let i=0;i<k*10;i++) emit({type:'coin', x: deep ? sL + 1 + Math.random()*(sR - sL - 3) : fx + Math.random()*76 - 38, y: top - 3 - Math.random()*24, vx: 0, vy: 18 + Math.random()*22, g: 45, life: 2 + Math.random()*0.7, size: 2, col: '#ffd84a', ph: Math.random()*6, wait: Math.random()*0.6});
+    } else if (effect === 'lightning'){
+      gloomA = 0.45;   // the sky goes dark for a moment, so the bolts stand out
+      for (let i=0;i<Math.min(3, k);i++){
+        const pts = [], y1 = fy - 29; let x = fx + Math.round(Math.random()*20 - 10);
+        for (let y = top - 2; y < y1 - 2; y += 4 + Math.floor(Math.random()*3)){ pts.push([x, y]); x += Math.round(Math.random()*6 - 3) + Math.sign(fx - x); }
+        pts.push([fx, y1]);
+        // a short fork from somewhere in the middle, going down and away
+        const m = pts[Math.max(1, Math.floor(pts.length / 2) - 1)], side = Math.random() < 0.5 ? -1 : 1, branch = [m.slice()];
+        for (let j=0;j<3;j++){ const b = branch[j]; branch.push([b[0] + side*(2 + Math.floor(Math.random()*3)), b[1] + 3 + Math.floor(Math.random()*2)]); }
+        emit({type:'bolt', x: fx, y: y1, vx: 0, vy: 0, g: 0, life: 0.34, size: 1, col: '#fff6c9', pts, branch, wait: i * 0.3});
+      }
+    }
+  }
   function updateParts(dt){
-    const floor = feetW(), surfaceLevel = floor < 0.5;
+    const floor = feetW(), surfaceLevel = floor < 0.5, born = [];
     for (const p of parts){
+      if (p.wait > 0){ p.wait -= dt; continue; }
+      if (p.type === 'bolt' && !p.lit){
+        p.lit = true; flashA = Math.max(flashA, 0.22); shakeT = Math.max(shakeT, 0.12);
+        for (let i=0;i<8;i++){ const a = -Math.PI*Math.random(), sp = 25 + Math.random()*35; born.push({type:'spark', x: p.x, y: p.y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp, g: 120, life: 0.2 + Math.random()*0.15, size: 1, col: i % 2 ? '#ffffff' : '#ffd84a'}); }
+      }
       p.life -= dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.type === 'ember'){ p.vx *= 1 - 1.8*dt; p.vy *= 1 - 1.8*dt; }   // air drag: the burst opens fast, then hangs and droops
+      if (p.type === 'rocket'){
+        // sparks trail behind the climbing rocket; at its height (or at the top of its climb) it pops into two rings of embers
+        p.tr = (p.tr || 0) + dt;
+        for (; p.tr > 0.03; p.tr -= 0.03) born.push({type:'ember', x: p.x, y: p.y + 2, vx: 0, vy: 4, g: 0, life: 0.2, size: 1, col: '#ffb347', ph: 0});
+        if (p.y <= p.top || p.vy >= 0 || p.life <= 0){
+          p.life = 0;
+          born.push({type:'pop', x: p.x, y: p.y, vx: 0, vy: 0, g: 0, life: 0.14, size: 1, col: p.col});
+          for (let i=0;i<24;i++){
+            const a = i / 24 * Math.PI * 2 + Math.random()*0.15, sp = i % 2 ? 18 + Math.random()*6 : 30 + Math.random()*8;
+            born.push({type:'ember', x: p.x, y: p.y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp, g: 22, life: 0.8 + Math.random()*0.4, size: 1, col: i % 4 ? p.col : '#fff6dc', ph: Math.random()*6});
+          }
+        }
+      }
       if (p.type === 'confetti') p.x += Math.sin(t*6 + p.ph) * 14 * dt;
+      if (p.type === 'coin' && p.vy > 0 && p.y >= floor - 2 && p.y < floor + 4 && (surfaceLevel || (p.x >= sL && p.x <= sR))){
+        p.y = floor - 2; p.vy = p.vy > 30 ? -p.vy*0.3 : 0; p.still = p.vy === 0;
+      }
       if (p.type === 'dirt' || p.type === 'clump'){
         const inShaft = p.x >= sL && p.x <= sR;
         if ((inShaft || surfaceLevel) && p.vy > 0 && p.y >= floor - 0.5 && p.y < floor + 4){ p.y = floor - 0.5; p.vy = Math.abs(p.vy) > 40 ? -p.vy*0.25 : 0; p.vx *= 0.5; }
@@ -1233,13 +1297,31 @@ const Scene = (function(){
       }
     }
     parts = parts.filter(p => p.life > 0);
+    born.forEach(emit);
   }
   function drawParts(camR, front){
     for (const p of parts){
-      const isFront = p.type === 'spark' || p.type === 'confetti' || p.type === 'twinkle' || p.type === 'heart';
-      if (isFront !== front) continue;
+      const isFront = p.type === 'spark' || p.type === 'confetti' || p.type === 'twinkle' || p.type === 'heart' || FX_TYPES.includes(p.type);
+      if (isFront !== front || p.wait > 0) continue;
       const x = Math.round(p.x), y = Math.round(p.y - camR), k = Math.max(0, p.life / p.max);
-      if (p.type === 'heart'){
+      if (p.type === 'rocket'){
+        ctx.fillStyle = p.col; ctx.fillRect(x, y + 1, 1, 2); ctx.fillStyle = '#fff6dc'; ctx.fillRect(x, y, 1, 1);
+      } else if (p.type === 'ember'){
+        if (k < 0.35 && Math.floor(t * 20 + p.ph) % 2) continue;
+        ctx.globalAlpha = 0.45; line(p.x - p.vx*0.07, p.y - p.vy*0.07 - camR, x, y, 1, p.col); ctx.globalAlpha = 1;   // a faint tail
+        ctx.fillStyle = p.col; ctx.fillRect(x, y, 1, 1);
+      } else if (p.type === 'pop'){
+        ctx.fillStyle = p.col; ctx.fillRect(x - 2, y, 5, 1); ctx.fillRect(x, y - 2, 1, 5);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 1, y, 3, 1); ctx.fillRect(x, y - 1, 1, 3);
+      } else if (p.type === 'coin'){
+        if (k < 0.25 && Math.floor(t * 16) % 2) continue;
+        if (p.still || Math.floor(t * 7 + p.ph) % 2){ ctx.fillStyle = '#ffd84a'; ctx.fillRect(x, y, 2, 2); ctx.fillStyle = '#fff6c9'; ctx.fillRect(x, y, 1, 1); ctx.fillStyle = '#d79a1e'; ctx.fillRect(x + 1, y + 1, 1, 1); }
+        else { ctx.fillStyle = '#d79a1e'; ctx.fillRect(x, y, 1, 2); }   // seen edge-on while it spins
+      } else if (p.type === 'bolt'){
+        if (Math.floor(t * 30) % 3 === 0) continue;   // flickers
+        for (const [pts, size, col] of [[p.pts, 3, 'rgba(160,210,255,0.55)'], [p.branch, 3, 'rgba(160,210,255,0.4)'], [p.pts, 1, '#ffffff'], [p.branch, 1, '#d8ecff']])
+          for (let i=1;i<pts.length;i++) line(pts[i - 1][0], pts[i - 1][1] - camR, pts[i][0], pts[i][1] - camR, size, col);
+      } else if (p.type === 'heart'){
         if (k < 0.3 && Math.floor(t * 16) % 2) continue;
         ctx.fillStyle = p.col; ctx.fillRect(x - 1, y, 1, 1); ctx.fillRect(x + 1, y, 1, 1); ctx.fillRect(x - 1, y + 1, 3, 1); ctx.fillRect(x, y + 2, 1, 1);
       } else if (p.type === 'dust'){
@@ -1694,6 +1776,7 @@ const Scene = (function(){
     if (skin.sparkle && Math.random() < dt * 2.2) emit({type:'twinkle', x: charX() + Math.random()*16 - 8, y: feetW() - 3 - Math.random()*18, vx: 0, vy: -5, g: 0, life: 0.5, size: 1, col: '#fff6c9', ph: Math.random()*6});
     shakeT = Math.max(0, shakeT - dt);
     flashA = Math.max(0, flashA - dt * 1.6);
+    gloomA = Math.max(0, gloomA - dt * 0.45);
   }
 
   function draw(){
@@ -1743,6 +1826,7 @@ const Scene = (function(){
         ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + 18, y0 + 4); ctx.lineTo(x0 + 15, y0 + 13); ctx.closePath(); ctx.fill();
       }
     }
+    if (gloomA > 0){ ctx.fillStyle = 'rgba(16,20,44,' + gloomA.toFixed(3) + ')'; ctx.fillRect(-2, -2, W + 4, H + 4); }
     drawItem(fx, fy, camR);
     drawParts(camR, true);
     if (floatTxt){
@@ -1804,7 +1888,7 @@ const Scene = (function(){
     setDepth(m, instant){
       clearAnim(); job = null; item = null; floatTxt = null; pose = P.idle;
       depthT = Math.max(0, Math.min(m, 840));
-      if (instant){ depth = depthT; parts = []; snapCam(); petX = null; }
+      if (instant){ depth = depthT; parts = []; gloomA = 0; snapCam(); petX = null; }
     },
     dig(opts){
       if (job && !job.done) this.skip();
@@ -1838,6 +1922,13 @@ const Scene = (function(){
     },
     setSkin(id){ skin = skinById(id); },
     setTool(id){ tool = id || 'spade'; },
+    setEffect(id){ effect = EFFECTS.some(x => x.id === id) ? id : 'confetti'; },
+    // the icon of a find effect, centred in a small canvas (wardrobe, unlock box)
+    previewEffect(c2, id){
+      const e = EFFECTS.find(x => x.id === id) || EFFECTS[0], g = c2.getContext('2d');
+      g.imageSmoothingEnabled = false; g.clearRect(0, 0, c2.width, c2.height);
+      stamp(g, e.icon, Object.assign({o: PAL.o}, e.pal), Math.floor((c2.width - e.icon[0].length) / 2), Math.floor((c2.height - e.icon.length) / 2));
+    },
     setPet(id){ const p = PETS.find(x => x.id === id); pet = p && p.frames ? p : null; petPal = pet ? Object.assign({o: PAL.o}, pet.pal) : null; petX = null; },
     // a pet (or the empty bowl of "No pet") standing at the bottom of a small canvas
     previewPet(c2, id){
@@ -1936,7 +2027,10 @@ const KINDS = {
   tool: {list: TOOLS, key: 'dugup:tool', def: 'spade', word: 'tool', words: 'tools', grid: 'toolGrid', sum: 'toolSummary',
          w: 20, h: 20, cls: 'tool-pic', on: 'Using', use: 'Use', pic: (cv, id) => Scene.previewTool(cv, id), apply: () => applyTool()},
   pet:  {list: PETS, key: 'dugup:pet', def: 'none', word: 'pet', words: 'pets', grid: 'petGrid', sum: 'petSummary',
-         w: 16, h: 13, cls: 'pet-pic', on: 'Chosen', use: 'Choose', pic: (cv, id) => Scene.previewPet(cv, id), apply: () => applyPet()}
+         w: 16, h: 13, cls: 'pet-pic', on: 'Chosen', use: 'Choose', pic: (cv, id) => Scene.previewPet(cv, id), apply: () => applyPet()},
+  // choosing an effect shows it straight away: the digger holds up a Forgotten by History find, the only tier every effect plays on
+  fx:   {list: EFFECTS, key: 'dugup:fx', def: 'confetti', word: 'effect', words: 'effects', grid: 'fxGrid', sum: 'fxSummary',
+         w: 15, h: 13, cls: 'fx-pic', on: 'Chosen', use: 'Choose', pic: (cv, id) => Scene.previewEffect(cv, id), apply: () => { applyEffect(); Scene.celebrate(6); }}
 };
 function itemOf(kind, id){ const L = KINDS[kind].list; return L.find(x => x.id === id) || L[0]; }
 function unlockedOf(kind, pr){ return KINDS[kind].list.filter(x => goalMet(x.req, pr)).map(x => x.id); }
@@ -1948,6 +2042,7 @@ function currentSkin(){ return currentOf('skin'); }
 function applySkin(){ const id = currentSkin(); Scene.setSkin(id); $('logoIcon').src = headURL(skinById(id)); }
 function applyTool(){ Scene.setTool(currentOf('tool')); }
 function applyPet(){ Scene.setPet(currentOf('pet')); }
+function applyEffect(){ Scene.setEffect(currentOf('fx')); }
 // a small picture of anything with goals, for the unlock box
 function itemURL(kind, id){
   if (kind === 'skin') return headURL(skinById(id));
@@ -1965,8 +2060,8 @@ function applySite(){ Scene.setSite(currentSite()); }
 // The storage format is unchanged; the code is just its keys and values. A code can come from anyone, and the
 // renderers put stored numbers into HTML unescaped, so decodeBackup checks the types and strips <>" from strings.
 const BACKUP_PREFIX = 'DUGUP1.';
-const BACKUP_KEY = /^dugup:(stats|museum|skin|site|tool|pet|muted|daily:\d{4}-\d{2}-\d{2})$/;
-const BACKUP_IDS = ['dugup:skin', 'dugup:site', 'dugup:tool', 'dugup:pet'];   // chosen ids: kept only when they are strings
+const BACKUP_KEY = /^dugup:(stats|museum|skin|site|tool|pet|fx|muted|daily:\d{4}-\d{2}-\d{2})$/;
+const BACKUP_IDS = ['dugup:skin', 'dugup:site', 'dugup:tool', 'dugup:pet', 'dugup:fx'];   // chosen ids: kept only when they are strings
 const BACKUP_BAD = 'The code is damaged. Copy all of it and try again.';
 function encodeBackup(data){
   const bytes = new TextEncoder().encode(JSON.stringify({v: 1, data}));
@@ -2406,6 +2501,7 @@ Scene.init();
 applySkin();
 applyTool();
 applyPet();
+applyEffect();
 updateBadge();
 
 // audio may only start from a user gesture
@@ -2453,6 +2549,6 @@ document.addEventListener('keydown', e => {
 });
 
 // test hook (harmless in production)
-window.__dugup = {PROMPTS, matchAnswer, normalize, pickRound, dailyPrompts, practicePrompts, seasonOrder, seasonIds, FROZEN_SEASONS, RARITY_MONTH, summaryFor, suggestURL, encodeBackup, decodeBackup, backupCode, restoreBackup, state, Scene, Sound, SKINS, SITES, TOOLS, PETS, KINDS, GOALS: Object.keys(REQ_TEXT), progress, goalHave, currentOf, unlockedKeys, currentSite, defaultSite, unlockedIds, openWardrobe, openMuseum, openArchive};
+window.__dugup = {PROMPTS, matchAnswer, normalize, pickRound, dailyPrompts, practicePrompts, seasonOrder, seasonIds, FROZEN_SEASONS, RARITY_MONTH, summaryFor, suggestURL, encodeBackup, decodeBackup, backupCode, restoreBackup, state, Scene, Sound, SKINS, SITES, TOOLS, PETS, EFFECTS, KINDS, GOALS: Object.keys(REQ_TEXT), progress, goalHave, currentOf, unlockedKeys, currentSite, defaultSite, unlockedIds, openWardrobe, openMuseum, openArchive};
 })();
 

@@ -160,6 +160,7 @@
           <button class="btn btn-wood small-btn" type="button" role="tab" id="tab-skin" data-tab="skin" aria-controls="sec-skin" aria-selected="false">Outfits</button>
           <button class="btn btn-wood small-btn" type="button" role="tab" id="tab-tool" data-tab="tool" aria-controls="sec-tool" aria-selected="false">Tools</button>
           <button class="btn btn-wood small-btn" type="button" role="tab" id="tab-pet" data-tab="pet" aria-controls="sec-pet" aria-selected="false">Pets</button>
+          <button class="btn btn-wood small-btn" type="button" role="tab" id="tab-fx" data-tab="fx" aria-controls="sec-fx" aria-selected="false">Effects</button>
         </div>
         <div class="ward-sec" id="sec-site" role="tabpanel" aria-labelledby="tab-site">
           <p class="small">Every dig site is open from the start. Pick one and the camp moves there. In December the camp moves to Christmas Camp, unless you have picked a site yourself.</p>
@@ -176,6 +177,10 @@
         <div class="ward-sec hidden" id="sec-pet" role="tabpanel" aria-labelledby="tab-pet">
           <p class="small"><span id="petSummary"></span> A pet keeps you company at camp and cheers when you find something.</p>
           <div class="ward-grid" id="petGrid"></div>
+        </div>
+        <div class="ward-sec hidden" id="sec-fx" role="tabpanel" aria-labelledby="tab-fx">
+          <p class="small"><span id="fxSummary"></span> An effect plays when you dig up something rare. Choose one to see it.</p>
+          <div class="ward-grid" id="fxGrid"></div>
         </div>
         <button class="linkish" type="button" data-back>&larr; Back to camp</button>
       </div>

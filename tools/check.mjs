@@ -745,6 +745,33 @@ test('pets: a pet that is not unlocked gives "No pet", and the choice is in the 
   assert.ok(!('dugup:pet' in G.decodeBackup(G.encodeBackup({ 'dugup:pet': 7, 'dugup:skin': 'miner' }))));
 });
 
+test('effects: unique ids, confetti first and free, each with a goal and an icon drawn from its own palette (Spec 25)', () => {
+  const ids = G.EFFECTS.map(e => e.id);
+  assert.equal(new Set(ids).size, ids.length, 'two effects share an id');
+  assert.equal(ids[0], 'confetti'); assert.equal(G.EFFECTS[0].req, null);
+  for (const id of ['fireworks', 'goldrain', 'lightning']) assert.ok(ids.includes(id), `${id} is missing`);
+  for (const e of G.EFFECTS){
+    if (e.req) assert.ok(G.GOALS.includes(e.req.type) && e.req.n >= 1, `${e.id}: goal`);
+    for (const c of Object.values(e.pal)) assert.match(c, /^#[0-9a-f]{6}$/i, `${e.id}: colour ${c}`);
+    assert.ok(e.icon.length >= 1 && e.icon.length <= 13, `${e.id}: icon height`);
+    for (const r of e.icon){
+      assert.equal(r.length, e.icon[0].length, `${e.id}: ragged row "${r}"`);
+      for (const ch of r) assert.ok(ch === '.' || ch === 'o' || e.pal[ch], `${e.id}: "${ch}" is not in its palette`);
+    }
+  }
+});
+
+test('effects: an effect that is not unlocked gives confetti, and the choice is in the backup (Spec 25)', () => {
+  const g = loadGame(HTML);
+  g.localStorage.setItem('dugup:stats', JSON.stringify({ digs: 20, streak: 3, bestStreak: 3 }));
+  for (const [stored, want] of [['fireworks', 'fireworks'], ['lightning', 'confetti'], ['sparkles', 'confetti']]){
+    g.localStorage.setItem('dugup:fx', JSON.stringify(stored)); assert.equal(g.currentOf('fx'), want, stored);
+  }
+  assert.ok(g.unlockedKeys().includes('fx:fireworks') && !g.unlockedKeys().includes('fx:goldrain'));
+  assert.equal(G.decodeBackup(G.encodeBackup({ 'dugup:fx': 'goldrain' }))['dugup:fx'], 'goldrain');
+  assert.ok(!('dugup:fx' in G.decodeBackup(G.encodeBackup({ 'dugup:fx': ['x'], 'dugup:skin': 'miner' }))));
+});
+
 test('feedback: "Should this count?" opens a prefilled GitHub issue with the prompt and the answer (Spec 14)', () => {
   const p = G.PROMPTS.find(x => x.id === 'rome');
   const u = new URL(G.suggestURL(p, '  Nerva <b>"&</b>  '));
