@@ -324,13 +324,23 @@ const SKINS = [
    pal:{h:'#ffd84a', H:'#d79a1e', b:'#fff6c9', c:'#ffd84a', C:'#d79a1e', l:'#fff6c9', B:'#d79a1e', r:'#fff6c9', R:'#efc47c', P:'#d79a1e', p:'#ffd84a', k:'#a87a1e'},
    arms:['#d79a1e', '#ffd84a'], blade:'#ffd84a', bladeHi:'#fff6c9', sparkle:true}
 ];
+// Tools (Spec 23): the Scene draws each one along the handle (drawTool), so the data is only names and goals
+const TOOLS = [
+  {id:'spade', name:'Spade', desc:'The trusty spade. Nothing fancy, never lets you down.', req:null},
+  {id:'trowel', name:'Trowel', desc:'The archaeologist\'s real best friend. Careful work, one scrape at a time.', req:{type:'digs', n:5}},
+  {id:'pickaxe', name:'Pickaxe', desc:'For when the ground fights back.', req:{type:'depth', n:300}},
+  {id:'antler', name:'Antler Pick', desc:'Stone Age flint miners dug with red-deer antlers. Now so can you.', req:{type:'depth', n:470}},
+  {id:'hammer', name:'Mjölnir', desc:'Thor\'s hammer. Not technically a digging tool. Works anyway.', req:{type:'perfect', n:3}},
+  {id:'excalibur', name:'Excalibur', desc:'Pulled from the stone, and now going back into the ground.', req:{type:'legend', n:5}}
+];
 const REQ_TEXT = {
   digs: n => 'Play ' + n + ' digs',
   streak: n => 'Keep a ' + n + '-day streak',
   museum: n => 'Put ' + n + ' finds in your museum',
   depth: n => 'Dig ' + n + ' m deep in one go',
   perfect: () => 'Find something on all 7 prompts in one dig',
-  december: () => 'Only in December: play a dig that month'
+  december: () => 'Only in December: play a dig that month',
+  legend: n => 'Put ' + n + ' Forgotten by History finds in your museum'
 };
 function skinById(id){ return SKINS.find(s => s.id === id) || SKINS[0]; }
 const skinCache = {};
@@ -977,7 +987,7 @@ const Scene = (function(){
   let parts = [], clouds = [], birds = [];
   let shakeT = 0, flashA = 0, blink = 3, exclT = -9, sweatT = -9;
   let item = null, floatTxt = null, job = null;
-  let skin = SKINS[0], lampPos = null;
+  let skin = SKINS[0], lampPos = null, tool = 'spade';
   let phase = phaseAt(new Date()), PH = PHASES[phase], phaseCheck = 0, forcedPhase = null, stars = [];
   let site = SITES[0], fall = [];
   const hooks = {impact(){}, toss(){}, clonk(){}, find(){}};
@@ -1063,21 +1073,59 @@ const Scene = (function(){
     line(Sh[0], Sh[1], E[0], E[1], 1, cols.sl); line(E[0], E[1], Hd[0], Hd[1], 1, cols.sl);
     ctx.fillStyle = cols.hand; ctx.fillRect(Math.round(Hd[0]), Math.round(Hd[1]), 1, 1);
   }
-  function shovel(p0, angDeg, dirt, eraCols){
+  const TOOL_LIFT = {trowel: 2, pickaxe: 4, antler: 1, hammer: 4};
+  // The tool in the hands, drawn along the handle so it turns with every pose (Spec 23). s = distance from the grip,
+  // k = sideways. The spade is the original code, pixel for pixel. Metal takes the outfit's colours (Golden Digger).
+  function drawTool(p0, angDeg, dirt, eraCols){
     const a = angDeg * Math.PI / 180, d = [Math.cos(a), Math.sin(a)], n = [-d[1], d[0]];
-    const at = s => [p0[0] + d[0]*s, p0[1] + d[1]*s];
-    const g0 = at(0), h1 = at(9);
-    const gA = [g0[0] + n[0]*1.2, g0[1] + n[1]*1.2], gB = [g0[0] - n[0]*1.2, g0[1] - n[1]*1.2];
-    line(g0[0], g0[1], h1[0], h1[1], 3, PAL.o);
-    line(gA[0], gA[1], gB[0], gB[1], 3, PAL.o);
-    line(g0[0], g0[1], h1[0], h1[1], 1, '#b07a42');
-    line(gA[0], gA[1], gB[0], gB[1], 1, '#c98d4c');
-    const b0 = at(8.8), b1 = at(11.8), tip = at(SHOVEL + 0.6);
-    const pts = [[b0[0] + n[0]*1.5, b0[1] + n[1]*1.5], [b1[0] + n[0]*1.8, b1[1] + n[1]*1.8], tip, [b1[0] - n[0]*1.8, b1[1] - n[1]*1.8], [b0[0] - n[0]*1.5, b0[1] - n[1]*1.5]];
-    poly(pts, skin.blade || '#c3ccd1');
-    const hA = at(9.6), hB = at(12.2);
-    line(hA[0] + n[0]*0.7, hA[1] + n[1]*0.7, hB[0] + n[0]*0.7, hB[1] + n[1]*0.7, 1, skin.bladeHi || '#f2f6f7');
-    for (let i=0;i<pts.length;i++){ const A = pts[i], B = pts[(i + 1) % pts.length]; line(A[0], A[1], B[0], B[1], 1, PAL.o); }
+    const at = (s, k) => [p0[0] + d[0]*s + n[0]*(k || 0), p0[1] + d[1]*s + n[1]*(k || 0)];
+    const metal = skin.blade || '#c3ccd1', shine = skin.bladeHi || '#f2f6f7';
+    const edge = pts => { for (let i=0;i<pts.length;i++){ const A = pts[i], B = pts[(i + 1) % pts.length]; line(A[0], A[1], B[0], B[1], 1, PAL.o); } };
+    const seg = (s0, k0, s1, k1, size, col) => { const A = at(s0, k0), B = at(s1, k1); line(A[0], A[1], B[0], B[1], size, col); };
+    if (tool === 'trowel'){
+      seg(0, 0, 4.5, 0, 3, PAL.o); seg(4.5, 0, 8.4, 0, 3, PAL.o);
+      seg(0, 0, 4.5, 0, 1, '#9a5b2e'); seg(4.5, 0, 8.4, 0, 1, '#8f9ca3');
+      const pts = [at(8.2, -0.9), at(10.4, -2.4), at(SHOVEL + 0.6, 0), at(10.4, 2.4), at(8.2, 0.9)];
+      poly(pts, metal); seg(9.2, -0.7, 12.4, -0.7, 1, shine); edge(pts);
+    } else if (tool === 'pickaxe'){
+      seg(0, 0, 12.6, 0, 3, PAL.o); seg(0, 0, 12.6, 0, 1, '#b07a42');
+      const pts = [at(12.2, 0), at(12.4, -1.6), at(13.4, -5.2), at(14.4, -1.6), at(14.8, 0), at(14.4, 1.6), at(13.4, 5.2), at(12.4, 1.6)];
+      poly(pts, metal); seg(13.2, -3.4, 13.6, -1.2, 1, shine); edge(pts);
+      seg(13.3, 0, 13.3, 0, 1, '#6b7177');
+    } else if (tool === 'antler'){
+      // a curved beam with two tines; all outlines first, so a tine never cuts through the beam
+      const bone = '#e9dcc0', boneS = '#c7b38a';
+      const parts = [[0, 0, 7, 0.9], [7, 0.9, SHOVEL + 0.4, 0], [4.6, 0.7, 6.6, 3.4], [9.4, 0.6, 11.2, 3.2]];
+      parts.forEach(q => seg(q[0], q[1], q[2], q[3], 3, PAL.o));
+      parts.forEach((q, i) => seg(q[0], q[1], q[2], q[3], 1, i < 2 ? bone : boneS));
+      seg(0, 0, 0.8, 0, 1, boneS);
+    } else if (tool === 'hammer'){
+      seg(0, 0, 9.6, 0, 3, PAL.o); seg(0, 0, 9.6, 0, 1, '#7a5134');
+      for (let s=1.5;s<9;s+=2.2) seg(s, 0, s, 0, 1, '#4a3020');
+      const pts = [at(9.2, -3.6), at(SHOVEL + 0.6, -3.6), at(SHOVEL + 0.6, 3.6), at(9.2, 3.6)];
+      poly(pts, metal); seg(10.2, -2.8, 10.2, 2.8, 1, shine); seg(12.4, -0.6, 12.4, 0.6, 1, '#6b7177'); edge(pts);
+    } else if (tool === 'excalibur'){
+      seg(0.8, 0, 3.8, 0, 3, PAL.o); seg(4.2, -3.2, 4.2, 3.2, 3, PAL.o);
+      seg(0.8, 0, 3.8, 0, 1, '#3a6fd8'); seg(4.2, -3.2, 4.2, 3.2, 1, '#ffd84a'); seg(0, 0, 0.4, 0, 2, '#d79a1e');
+      const pts = [at(4.8, -1.3), at(13.6, -1.1), at(SHOVEL + 1.2, 0), at(13.6, 1.1), at(4.8, 1.3)];
+      poly(pts, metal); seg(5.6, 0, 12.8, 0, 1, shine); edge(pts);
+      // a glint runs along the blade now and then
+      const gl = (t * 0.7) % 3;
+      if (gl < 0.5){ const g = at(5.5 + gl * 16, 0); ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(g[0]) - 1, Math.round(g[1]), 3, 1); ctx.fillRect(Math.round(g[0]), Math.round(g[1]) - 1, 1, 3); }
+    } else {
+      const g0 = at(0), h1 = at(9);
+      const gA = [g0[0] + n[0]*1.2, g0[1] + n[1]*1.2], gB = [g0[0] - n[0]*1.2, g0[1] - n[1]*1.2];
+      line(g0[0], g0[1], h1[0], h1[1], 3, PAL.o);
+      line(gA[0], gA[1], gB[0], gB[1], 3, PAL.o);
+      line(g0[0], g0[1], h1[0], h1[1], 1, '#b07a42');
+      line(gA[0], gA[1], gB[0], gB[1], 1, '#c98d4c');
+      const b0 = at(8.8), b1 = at(11.8), tip = at(SHOVEL + 0.6);
+      const pts = [[b0[0] + n[0]*1.5, b0[1] + n[1]*1.5], [b1[0] + n[0]*1.8, b1[1] + n[1]*1.8], tip, [b1[0] - n[0]*1.8, b1[1] - n[1]*1.8], [b0[0] - n[0]*1.5, b0[1] - n[1]*1.5]];
+      poly(pts, metal);
+      const hA = at(9.6), hB = at(12.2);
+      line(hA[0] + n[0]*0.7, hA[1] + n[1]*0.7, hB[0] + n[0]*0.7, hB[1] + n[1]*0.7, 1, shine);
+      edge(pts);
+    }
     if (dirt){
       const c = at(11), up = n[1] <= 0 ? n : [-n[0], -n[1]];
       for (let i=-1;i<=1;i++) for (let j=1;j<=2;j++){
@@ -1106,7 +1154,9 @@ const Scene = (function(){
     const HF = [fx + p.hf[0], fy + p.hf[1]], HB = [fx + p.hb[0], fy + p.hb[1]];
     arm(SB, HB, {o: PAL.o, sl: ac[0], hand: hc[0]});
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, fy); ctx.clip();
-    shovel([fx + p.p0[0], fy + p.p0[1]], p.ang, p.dirt, ecol(eraAt(depth)));
+    // tools with a head across the end are held a little higher, so the head rests on the ground instead of in it
+    const lift = TOOL_LIFT[tool] || 0, la = p.ang * Math.PI / 180;
+    drawTool([fx + p.p0[0] - Math.cos(la)*lift, fy + p.p0[1] - Math.sin(la)*lift], p.ang, p.dirt, ecol(eraAt(depth)));
     ctx.restore();
     arm(SF, HF, {o: PAL.o, sl: ac[1], hand: hc[1]});
     // sweat drop (timeout / miss)
@@ -1123,6 +1173,7 @@ const Scene = (function(){
     for (let i=0;i<9;i++) emit({type:'dirt', x: tipX + Math.random()*3 - 1.5, y: floorY - 1, vx: (Math.random()*2 - 1)*34 + 6, vy: -42 - Math.random()*62, g: 320, life: 0.5 + Math.random()*0.3, size: Math.random() < 0.2 ? 2 : 1, col: ec[Math.random() < 0.5 ? 0 : 2]});
     for (let i=0;i<2;i++) emit({type:'dust', x: tipX + Math.random()*4 - 2, y: floorY - 2, vx: (Math.random()*2 - 1)*10, vy: -6 - Math.random()*6, g: 0, life: 0.4, size: 1, col: mix(ec[2], '#fff1d0', 0.4)});
     shakeT = Math.max(shakeT, 0.09);
+    if (tool === 'hammer') for (let i=0;i<4;i++){ const a = -Math.PI*Math.random(), sp = 30 + Math.random()*40; emit({type:'spark', x: tipX, y: floorY - 2, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp, g: 120, life: 0.18 + Math.random()*0.12, size: 1, col: Math.random() < 0.5 ? '#bfe6ff' : '#4aa3df'}); }
     if (rock){
       for (let i=0;i<12;i++){ const a = -Math.PI*Math.random(), sp = 45 + Math.random()*75; emit({type:'spark', x: tipX, y: floorY - 1, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp, g: 180, life: 0.22 + Math.random()*0.18, size: 1, col: Math.random() < 0.5 ? '#fff6c9' : '#ffd84a'}); }
       shakeT = 0.2;
@@ -1733,33 +1784,43 @@ const Scene = (function(){
       queue('holdup', 0.24, 'out', () => celebrateFX(tier)); queue('holdup', 1.8, 'lin'); queue('idle', 0.3, 'io', release);
     },
     setSkin(id){ skin = skinById(id); },
+    setTool(id){ tool = id || 'spade'; },
     // dig site (Spec 21); before init() it is only remembered, and layout() builds it
     setSite(id){ const s = siteById(id); if (s === site) return; site = s; if (off){ build(); initFall(); } },
     site(){ return site.id; },
     // the camp of a site with the digger in front, for the wardrobe; the real scene is put back afterwards
-    previewSite(c2, id, skinId){
-      const keep = [ctx, site, skin, pose, blink, sweatT, exclT, lampPos, W, cx, sL, sR, off, stars];
+    previewSite(c2, id, skinId, toolId){
+      const keep = [ctx, site, skin, tool, pose, blink, sweatT, exclT, lampPos, W, cx, sL, sR, off, stars];
       try{
         W = c2.width; cx = Math.floor(W / 2); sL = cx - 13; sR = cx + 12; site = siteById(id);
         build();
         ctx = c2.getContext('2d'); ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, W, c2.height);
         const top = SKY + 4 - c2.height;
         ctx.drawImage(off, 0, top, W, c2.height, 0, 0, W, c2.height);
-        skin = skinById(skinId); pose = P.idle; blink = 1; sweatT = -99; exclT = -99;
+        skin = skinById(skinId); tool = toolId || 'spade'; pose = P.idle; blink = 1; sweatT = -99; exclT = -99;
         drawRig(charX(), SKY - top);
-      } finally { [ctx, site, skin, pose, blink, sweatT, exclT, lampPos, W, cx, sL, sR, off, stars] = keep; }
+      } finally { [ctx, site, skin, tool, pose, blink, sweatT, exclT, lampPos, W, cx, sL, sR, off, stars] = keep; }
+    },
+    // a tool on its own, slanting up to the right like an icon (wardrobe, unlock box)
+    previewTool(c2, id){
+      const keep = [ctx, skin, tool];
+      try{
+        ctx = c2.getContext('2d'); ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, c2.width, c2.height);
+        skin = SKINS[0]; tool = id;
+        drawTool([3, c2.height - 4], -45, false, ERAS[0].c);
+      } finally { [ctx, skin, tool] = keep; }
     },
     // force a time of day (tests); null goes back to the clock
     setPhase(name){ forcedPhase = PHASES[name] ? name : null; phaseCheck = 0; },
     phase(){ return phase; },
     // draw the archaeologist (idle, standing) into another canvas — used by the wardrobe
-    preview(c2, id){
-      const keep = [ctx, skin, pose, blink, sweatT, exclT, lampPos];
+    preview(c2, id, toolId){
+      const keep = [ctx, skin, tool, pose, blink, sweatT, exclT, lampPos];
       try{
         ctx = c2.getContext('2d'); ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, c2.width, c2.height);
-        skin = skinById(id); pose = P.idle; blink = 1; sweatT = -99; exclT = -99;
+        skin = skinById(id); tool = toolId || 'spade'; pose = P.idle; blink = 1; sweatT = -99; exclT = -99;
         drawRig(Math.round(c2.width / 2) + 1, c2.height - 1);
-      } finally { [ctx, skin, pose, blink, sweatT, exclT, lampPos] = keep; }
+      } finally { [ctx, skin, tool, pose, blink, sweatT, exclT, lampPos] = keep; }
     },
     // test helper: draw a pose at the surface without animating
     _pose(name){ clearAnim(); job = null; pose = P[name] || P.idle; }
@@ -1793,18 +1854,41 @@ function museumCount(){ return Object.keys(museumGet()).length; }
 // What the player has done so far, read once for checking many goals. December digs are counted from the saved
 // results (dugup:daily:YYYY-12-DD), so the December outfit needs no storage of its own (Spec 22).
 function progress(){
-  return {st: getStats(), museum: museumCount(), december: store.keys().filter(k => /^dugup:daily:\d{4}-12-\d{2}$/.test(k)).length};
+  const m = museumGet(), finds = Object.keys(m);
+  return {st: getStats(), museum: finds.length, legend: finds.filter(k => m[k].t === 6).length,
+    december: store.keys().filter(k => /^dugup:daily:\d{4}-12-\d{2}$/.test(k)).length};
 }
 function goalHave(req, pr){
   if (!req) return 0;
   const r = req.type, st = pr.st;
   return r === 'digs' ? st.digs : r === 'streak' ? Math.max(st.bestStreak, st.streak) : r === 'museum' ? pr.museum : r === 'depth' ? st.maxDepth
-    : r === 'perfect' ? st.perfect : r === 'december' ? pr.december : 0;
+    : r === 'perfect' ? st.perfect : r === 'december' ? pr.december : r === 'legend' ? pr.legend : 0;
 }
 function goalMet(req, pr){ return !req || goalHave(req, pr) >= req.n; }
-function unlockedIds(){ const pr = progress(); return SKINS.filter(sk => goalMet(sk.req, pr)).map(sk => sk.id); }
-function currentSkin(){ const id = store.get('dugup:skin', 'explorer'); return unlockedIds().includes(id) ? id : 'explorer'; }
+
+// Everything with goals (Spec 23): one list, a storage key and a default each. A stored id that is unknown or
+// not unlocked (yet) gives the default, so old and restored data always shows something valid (invariant 5).
+const KINDS = {
+  skin: {list: SKINS, key: 'dugup:skin', def: 'explorer', word: 'outfit', words: 'outfits', grid: 'wardGrid', sum: 'wardSummary',
+         w: 22, h: 23, cls: 'ward-pic', on: 'Wearing', use: 'Wear', pic: (cv, id) => Scene.preview(cv, id, currentOf('tool')), apply: () => applySkin()},
+  tool: {list: TOOLS, key: 'dugup:tool', def: 'spade', word: 'tool', words: 'tools', grid: 'toolGrid', sum: 'toolSummary',
+         w: 20, h: 20, cls: 'tool-pic', on: 'Using', use: 'Use', pic: (cv, id) => Scene.previewTool(cv, id), apply: () => applyTool()}
+};
+function itemOf(kind, id){ const L = KINDS[kind].list; return L.find(x => x.id === id) || L[0]; }
+function unlockedOf(kind, pr){ return KINDS[kind].list.filter(x => goalMet(x.req, pr)).map(x => x.id); }
+function currentOf(kind, pr){ const K = KINDS[kind], id = store.get(K.key, K.def); return unlockedOf(kind, pr || progress()).includes(id) ? id : K.def; }
+// 'kind:id' for everything unlocked; compared before and after a dig to tell what is new
+function unlockedKeys(){ const pr = progress(); return Object.keys(KINDS).reduce((a, k) => a.concat(unlockedOf(k, pr).map(id => k + ':' + id)), []); }
+function unlockedIds(){ return unlockedOf('skin', progress()); }
+function currentSkin(){ return currentOf('skin'); }
 function applySkin(){ const id = currentSkin(); Scene.setSkin(id); $('logoIcon').src = headURL(skinById(id)); }
+function applyTool(){ Scene.setTool(currentOf('tool')); }
+// a small picture of anything with goals, for the unlock box
+function itemURL(kind, id){
+  if (kind === 'skin') return headURL(skinById(id));
+  const K = KINDS[kind], c = document.createElement('canvas'); c.width = K.w; c.height = K.h; K.pic(c, id);
+  try{ return c.toDataURL(); }catch(e){ return ''; }
+}
 
 /* ---------- dig sites (Spec 21): no goals, every site is open ---------- */
 // Christmas Camp is the default in December, but only for players who have not picked a site themselves (Spec 22)
@@ -1816,7 +1900,8 @@ function applySite(){ Scene.setSite(currentSite()); }
 // The storage format is unchanged; the code is just its keys and values. A code can come from anyone, and the
 // renderers put stored numbers into HTML unescaped, so decodeBackup checks the types and strips <>" from strings.
 const BACKUP_PREFIX = 'DUGUP1.';
-const BACKUP_KEY = /^dugup:(stats|museum|skin|site|muted|daily:\d{4}-\d{2}-\d{2})$/;
+const BACKUP_KEY = /^dugup:(stats|museum|skin|site|tool|muted|daily:\d{4}-\d{2}-\d{2})$/;
+const BACKUP_IDS = ['dugup:skin', 'dugup:site', 'dugup:tool'];   // chosen ids: kept only when they are strings
 const BACKUP_BAD = 'The code is damaged. Copy all of it and try again.';
 function encodeBackup(data){
   const bytes = new TextEncoder().encode(JSON.stringify({v: 1, data}));
@@ -1842,7 +1927,7 @@ function decodeBackup(code){
   for (const k in obj.data){
     if (!BACKUP_KEY.test(k)) continue;
     const v = clean(obj.data[k]);
-    if (k === 'dugup:skin' || k === 'dugup:site'){ if (typeof v === 'string') data[k] = v; }
+    if (BACKUP_IDS.includes(k)){ if (typeof v === 'string') data[k] = v; }
     else if (k === 'dugup:muted'){ if (typeof v === 'boolean') data[k] = v; }
     else if (k === 'dugup:stats'){
       if (!isObj(v)) throw new Error(BACKUP_BAD);
@@ -1919,7 +2004,7 @@ function startRound(mode, opt){
     state.prompts = practicePrompts();
   }
   Sound.start();
-  state.mode = mode; state.idx = 0; state.rows = []; state.score = 0; state.unlocked0 = unlockedIds();
+  state.mode = mode; state.idx = 0; state.rows = []; state.score = 0; state.unlocked0 = unlockedKeys();
   Scene.setDepth(0, true);
   show('play');
   window.scrollTo(0, 0);
@@ -2065,7 +2150,7 @@ function finishRound(){
   if (state.mode === 'daily' || state.mode === 'archive') store.set('dugup:daily:' + state.dayKey, res);
   store.set('dugup:stats', st);
   const before = state.unlocked0 || [];
-  res.unlocks = unlockedIds().filter(id => !before.includes(id));
+  res.unlocks = unlockedKeys().filter(k => !before.includes(k));
   renderResults(res, true);
   show('results');
   window.scrollTo(0, 0);
@@ -2094,9 +2179,15 @@ function renderResults(res, fresh){
   if (fresh) Sound.finish(res.score);
   const ub = $('unlockBox'), nu = fresh && res.unlocks ? res.unlocks : [];
   if (nu.length){
-    ub.innerHTML = '<img class="px" src="' + headURL(skinById(nu[0])) + '" alt=""><div><b>New outfit unlocked: ' + nu.map(id => esc(skinById(id).name)).join(', ') + '!</b><br><button type="button" class="linkish" id="btnTryOn">Try it on in the wardrobe &rsaquo;</button></div>';
+    // "New tool unlocked: Pickaxe!", or with the kind in brackets when different kinds come at once
+    const items = nu.map(k => ({kind: k.slice(0, k.indexOf(':')), id: k.slice(k.indexOf(':') + 1)})), first = items[0], K = KINDS[first.kind];
+    const one = items.every(x => x.kind === first.kind);
+    const names = items.map(x => esc(itemOf(x.kind, x.id).name) + (one ? '' : ' (' + KINDS[x.kind].word + ')')).join(', ');
+    const head = one ? 'New ' + (items.length > 1 ? K.words : K.word) + ' unlocked: ' : 'Unlocked: ';
+    ub.innerHTML = '<img class="px" src="' + itemURL(first.kind, first.id) + '" alt=""><div><b>' + head + names + '!</b><br><button type="button" class="linkish" id="btnTryOn">' +
+      (first.kind === 'skin' ? 'Try it on' : 'Try it out') + ' in the wardrobe &rsaquo;</button></div>';
     ub.classList.remove('hidden');
-    $('btnTryOn').addEventListener('click', () => { store.set('dugup:skin', nu[0]); applySkin(); Sound.click(); openWardrobe(); });
+    $('btnTryOn').addEventListener('click', () => { store.set(K.key, first.id); K.apply(); Sound.click(); openWardrobe(first.kind); });
     if (fresh) setTimeout(() => Sound.find(5), 1500);
   } else { ub.classList.add('hidden'); ub.innerHTML = ''; }
   clearInterval(countdown);
@@ -2151,15 +2242,56 @@ function openMuseum(){
   show('museum'); window.scrollTo(0, 0);
 }
 
-/* ---------- wardrobe ---------- */
-function openWardrobe(){
-  const pr = progress(), cur = currentSkin(), curSite = currentSite();
+/* ---------- wardrobe: one tab per kind (Spec 23) ---------- */
+let wardTab = 'site';   // the tab stays where the player left it while the page is open
+function showWardTab(tab){
+  wardTab = tab;
+  document.querySelectorAll('#wardTabs [data-tab]').forEach(b => {
+    const on = b.dataset.tab === tab;
+    b.classList.toggle('btn-gold', on); b.classList.toggle('btn-wood', !on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  document.querySelectorAll('#screen-wardrobe .ward-sec').forEach(s => s.classList.toggle('hidden', s.id !== 'sec-' + tab));
+}
+// the cards of one kind: a picture, the goal and progress while locked, and a button once unlocked
+function kindCards(kind, pr){
+  const K = KINDS[kind], cur = currentOf(kind, pr), g = $(K.grid); g.innerHTML = '';
+  for (const it of K.list){
+    const ok = goalMet(it.req, pr), have = goalHave(it.req, pr);
+    const card = document.createElement('div');
+    card.className = 'ward-card' + (ok ? '' : ' locked') + (it.id === cur ? ' on' : '');
+    const cv = document.createElement('canvas'); cv.width = K.w; cv.height = K.h; cv.className = 'px ' + K.cls;
+    K.pic(cv, it.id);
+    if (!ok){ const x = cv.getContext('2d'); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(43,26,16,0.82)'; x.fillRect(0, 0, cv.width, cv.height); }
+    card.appendChild(cv);
+    const info = document.createElement('div'); info.className = 'ward-info';
+    let h = '<b>' + esc(it.name) + '</b>';
+    if (ok) h += '<span class="ward-desc">' + it.desc + '</span>';
+    if (it.req && !ok){
+      const pct = Math.min(100, Math.round(100 * have / it.req.n));
+      h += '<span class="ward-req">' + REQ_TEXT[it.req.type](it.req.n) + '</span><span class="ward-bar"><i style="width:' + pct + '%"></i></span><span class="ward-prog">' + Math.min(have, it.req.n) + ' / ' + it.req.n + (it.req.type === 'depth' ? ' m' : '') + '</span>';
+    }
+    info.innerHTML = h;
+    card.appendChild(info);
+    if (ok){
+      const b = document.createElement('button'); b.type = 'button';
+      b.className = 'btn small-btn ' + (it.id === cur ? 'btn-wood' : 'btn-gold');
+      b.textContent = it.id === cur ? K.on : K.use;
+      b.disabled = it.id === cur;
+      b.addEventListener('click', () => { store.set(K.key, it.id); K.apply(); Sound.click(); openWardrobe(); });
+      card.appendChild(b);
+    }
+    g.appendChild(card);
+  }
+  $(K.sum).textContent = unlockedOf(kind, pr).length + ' of ' + K.list.length + ' ' + K.words + ' unlocked.';
+}
+function openWardrobe(tab){
+  const pr = progress(), cur = currentSkin(), curTool = currentOf('tool', pr), curSite = currentSite();
   const sg = $('siteGrid'); sg.innerHTML = '';
   for (const si of SITES){
     const card = document.createElement('div');
     card.className = 'ward-card site-card' + (si.id === curSite ? ' on' : '');
     const cv = document.createElement('canvas'); cv.width = 150; cv.height = 44; cv.className = 'px site-pic';
-    Scene.previewSite(cv, si.id, cur);
+    Scene.previewSite(cv, si.id, cur, curTool);
     card.appendChild(cv);
     const info = document.createElement('div'); info.className = 'ward-info';
     info.innerHTML = '<b>' + esc(si.name) + '</b><span class="ward-desc">' + esc(si.desc) + '</span>';
@@ -2172,36 +2304,8 @@ function openWardrobe(){
     card.appendChild(b);
     sg.appendChild(card);
   }
-  const g = $('wardGrid'); g.innerHTML = '';
-  for (const sk of SKINS){
-    const ok = goalMet(sk.req, pr), have = goalHave(sk.req, pr);
-    const card = document.createElement('div');
-    card.className = 'ward-card' + (ok ? '' : ' locked') + (sk.id === cur ? ' on' : '');
-    const cv = document.createElement('canvas'); cv.width = 22; cv.height = 23; cv.className = 'px ward-pic';
-    Scene.preview(cv, sk.id);
-    if (!ok){ const x = cv.getContext('2d'); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(43,26,16,0.82)'; x.fillRect(0, 0, cv.width, cv.height); }
-    card.appendChild(cv);
-    const info = document.createElement('div'); info.className = 'ward-info';
-    let h = '<b>' + esc(sk.name) + '</b>';
-    if (ok) h += '<span class="ward-desc">' + sk.desc + '</span>';
-    if (sk.req && !ok){
-      const pct = Math.min(100, Math.round(100 * have / sk.req.n));
-      h += '<span class="ward-req">' + REQ_TEXT[sk.req.type](sk.req.n) + '</span><span class="ward-bar"><i style="width:' + pct + '%"></i></span><span class="ward-prog">' + Math.min(have, sk.req.n) + ' / ' + sk.req.n + (sk.req.type === 'depth' ? ' m' : '') + '</span>';
-    }
-    info.innerHTML = h;
-    card.appendChild(info);
-    if (ok){
-      const b = document.createElement('button'); b.type = 'button';
-      b.className = 'btn small-btn ' + (sk.id === cur ? 'btn-wood' : 'btn-gold');
-      b.textContent = sk.id === cur ? 'Wearing' : 'Wear';
-      b.disabled = sk.id === cur;
-      b.addEventListener('click', () => { store.set('dugup:skin', sk.id); applySkin(); Sound.click(); openWardrobe(); });
-      card.appendChild(b);
-    }
-    g.appendChild(card);
-  }
-  const n = unlockedIds().length;
-  $('wardSummary').textContent = n + ' of ' + SKINS.length + ' outfits unlocked.';
+  for (const kind in KINDS) kindCards(kind, pr);
+  showWardTab(tab || wardTab);
   show('wardrobe');
 }
 function goCamp(){ Sound.click(); clearInterval(countdown); renderTitle(); Scene.setDepth(0, true); show('title'); window.scrollTo(0, 0); }
@@ -2235,6 +2339,7 @@ Scene.hooks.find = tier => Sound.find(tier);
 applySite();
 Scene.init();
 applySkin();
+applyTool();
 updateBadge();
 
 // audio may only start from a user gesture
@@ -2247,6 +2352,7 @@ $('btnHome').addEventListener('click', goCamp);
 $('btnArchive').addEventListener('click', () => { Sound.click(); openArchive(); });
 $('btnMuseum').addEventListener('click', () => { Sound.click(); openMuseum(); });
 $('btnWardrobe').addEventListener('click', () => { Sound.click(); openWardrobe(); });
+document.querySelectorAll('#wardTabs [data-tab]').forEach(b => b.addEventListener('click', () => { Sound.click(); showWardTab(b.dataset.tab); }));
 $('btnBackup').addEventListener('click', () => { Sound.click(); openBackup(); });
 $('btnBackupCopy').addEventListener('click', () => {
   const ta = $('backupCode'), msg = $('backupMsg');
@@ -2281,6 +2387,6 @@ document.addEventListener('keydown', e => {
 });
 
 // test hook (harmless in production)
-window.__dugup = {PROMPTS, matchAnswer, normalize, pickRound, dailyPrompts, practicePrompts, seasonOrder, seasonIds, FROZEN_SEASONS, RARITY_MONTH, summaryFor, suggestURL, encodeBackup, decodeBackup, backupCode, restoreBackup, state, Scene, Sound, SKINS, SITES, currentSite, defaultSite, unlockedIds, openWardrobe, openMuseum, openArchive};
+window.__dugup = {PROMPTS, matchAnswer, normalize, pickRound, dailyPrompts, practicePrompts, seasonOrder, seasonIds, FROZEN_SEASONS, RARITY_MONTH, summaryFor, suggestURL, encodeBackup, decodeBackup, backupCode, restoreBackup, state, Scene, Sound, SKINS, SITES, TOOLS, KINDS, GOALS: Object.keys(REQ_TEXT), progress, goalHave, currentOf, unlockedKeys, currentSite, defaultSite, unlockedIds, openWardrobe, openMuseum, openArchive};
 })();
 

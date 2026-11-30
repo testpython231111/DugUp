@@ -601,7 +601,7 @@ test('outfits: unique ids, 12-wide torso rows and a goal the game knows (Spec 19
   assert.equal(ids[0], 'explorer');
   for (const s of G.SKINS){
     for (const k in s.rows || {}){ assert.ok(+k >= 0 && +k < 14, `${s.id}: row ${k}`); assert.equal(s.rows[k].length, 12, `${s.id}: row ${k} is not 12 wide`); }
-    if (s.req){ assert.ok(['digs', 'streak', 'museum', 'depth', 'perfect', 'december'].includes(s.req.type), `${s.id}: goal ${s.req.type}`); assert.ok(s.req.n >= 1); }
+    if (s.req){ assert.ok(G.GOALS.includes(s.req.type), `${s.id}: goal ${s.req.type}`); assert.ok(s.req.n >= 1); }
     if (s.req && s.req.type === 'depth') assert.ok(s.req.n <= 7 * 100, `${s.id}: deeper than a perfect dig can reach`);
     for (const c of Object.values(s.pal || {})) assert.match(c, /^#[0-9a-f]{6}$/i, `${s.id}: colour ${c}`);
   }
@@ -664,6 +664,53 @@ test('december: only a dig saved under a December date unlocks Father Christmas 
   assert.ok(!g.unlockedIds().includes('santa'), 'a November dig unlocked it');
   g.localStorage.setItem('dugup:daily:2026-12-05', JSON.stringify(res));
   assert.ok(g.unlockedIds().includes('santa'), 'a December dig did not unlock it');
+});
+
+test('goals: every goal type has a text and is counted by goalHave (Spec 22–23)', () => {
+  assert.deepEqual([...G.GOALS].sort(), ['december', 'depth', 'digs', 'legend', 'museum', 'perfect', 'streak']);
+  const pr = { st: { digs: 1, streak: 2, bestStreak: 3, maxDepth: 4, perfect: 5 }, museum: 6, legend: 7, december: 8 };
+  const want = { digs: 1, streak: 3, depth: 4, perfect: 5, museum: 6, legend: 7, december: 8 };
+  for (const type of G.GOALS) assert.equal(G.goalHave({ type, n: 1 }, pr), want[type], type);
+});
+
+test('tools: unique ids, the spade first and free, and goals the game knows (Spec 23)', () => {
+  const ids = G.TOOLS.map(t => t.id);
+  assert.equal(new Set(ids).size, ids.length, 'two tools share an id');
+  assert.equal(ids[0], 'spade'); assert.equal(G.TOOLS[0].req, null);
+  for (const id of ['trowel', 'pickaxe', 'antler', 'hammer', 'excalibur']) assert.ok(ids.includes(id), `${id} is missing`);
+  for (const t of G.TOOLS.slice(1)){
+    assert.ok(t.req && G.GOALS.includes(t.req.type) && t.req.n >= 1, `${t.id}: goal`);
+    if (t.req.type === 'depth') assert.ok(t.req.n <= 7 * 100, `${t.id}: deeper than a perfect dig can reach`);
+    assert.ok(t.name && t.desc, `${t.id}: name and description`);
+  }
+  // every tool can be drawn: a fake canvas counts the pixels each one puts down
+  for (const id of ids){
+    let px = 0;
+    const ctx = new Proxy({}, { get: (o, k) => k === 'fillRect' ? () => { px++; } : (k in o ? o[k] : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+    G.Scene.previewTool({ width: 20, height: 20, getContext: () => ctx }, id);
+    assert.ok(px > 20, `${id}: only ${px} pixels drawn`);
+  }
+});
+
+test('tools: legend counts only tier-6 finds, and a locked or unknown tool falls back to the spade (Spec 23)', () => {
+  const g = loadGame(HTML);
+  const find = t => ({ t, p: 'rome', q: 'q', w: 'w', a: 'a', n: 1 });
+  const museum = {}; for (let i = 0; i < 4; i++) museum['rome|L' + i] = find(6); museum['rome|R'] = find(5);
+  g.localStorage.setItem('dugup:museum', JSON.stringify(museum));
+  g.localStorage.setItem('dugup:stats', JSON.stringify({ digs: 5, maxDepth: 310, perfect: 0, streak: 0, bestStreak: 0 }));
+  assert.equal(g.progress().legend, 4);
+  assert.deepEqual([...g.unlockedKeys()].filter(k => k.startsWith('tool:')), ['tool:spade', 'tool:trowel', 'tool:pickaxe']);
+  for (const [stored, want] of [['pickaxe', 'pickaxe'], ['excalibur', 'spade'], ['laser', 'spade']]){
+    g.localStorage.setItem('dugup:tool', JSON.stringify(stored)); assert.equal(g.currentOf('tool'), want, stored);
+  }
+  museum['rome|L4'] = find(6); g.localStorage.setItem('dugup:museum', JSON.stringify(museum));
+  g.localStorage.setItem('dugup:tool', JSON.stringify('excalibur'));
+  assert.equal(g.currentOf('tool'), 'excalibur', 'five tier-6 finds unlock Excalibur');
+});
+
+test('tools: the choice is in the backup, and anything but a string is dropped (Spec 23)', () => {
+  assert.equal(G.decodeBackup(G.encodeBackup({ 'dugup:tool': 'trowel' }))['dugup:tool'], 'trowel');
+  assert.ok(!('dugup:tool' in G.decodeBackup(G.encodeBackup({ 'dugup:tool': ['x'], 'dugup:skin': 'miner' }))));
 });
 
 test('feedback: "Should this count?" opens a prefilled GitHub issue with the prompt and the answer (Spec 14)', () => {
