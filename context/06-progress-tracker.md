@@ -6,7 +6,7 @@ _Eneste kontekstfil som oppdateres kontinuerlig. Oppdater før og etter hver arb
 **Fase 1 — Robusthet og vedlikeholdbarhet.** Spillet er lansert (Dig #1 = 22. nov 2026). Spec 01–11 er merget: tester, stabil rotasjon fryst til jan 2028, filer delt opp, sjeldenhet og oppsummeringer forhåndsberegnet, to visuelle feil rettet (Spec 07), GitHub kjører testene ved hver push og daglig (Spec 08), matchingen godkjenner ikke lenger feil navn som et annet svar (Spec 09), og guder og kriger har fått svar fra Wikipedia (Spec 10). Alle 150 prompts har fått skrivemåter fra Wikipedia (Spec 11). Eier har sjekket Spec 04–06 på dugup.eu og sier at alt ser bra ut.
 
 ## In Progress
-_Ingenting._ Spec 29–35 er ferdige på branchen `more-features`, men ikke committet. Eier sa «ja fiks alt» til ti forslag. Tre av dem er ikke gjort:
+_Ingenting._ Spec 29–35 er merget til `main` (`321bc4c`) og pushet 2026-11-30. Eier sa «ja fiks alt» til ti forslag. Tre av dem er ikke gjort:
 - «Ukens tema» ville endre låste digs (invariant 1).
 - Delingsbildet for lenker (`og.png`) finnes allerede (Spec 18).
 - «Meld feil svar» finnes allerede (Spec 14).
@@ -17,36 +17,36 @@ _Ingenting._ Spec 29–35 er ferdige på branchen `more-features`, men ikke comm
   - Lantern Festival har pagode, rød lykt, kinaputter og plommetrær.
   - Spillere som ikke har valgt plass, får påskeplassen fra palmesøndag til andre påskedag. Datoen regnes ut med påskeformelen.
   - De får lyktefestivalen i 15 dager fra kinesisk nyttår. Datoene står i en tabell for 2027–2036.
-  - 56 tester grønne. Headless Edge: begge plassene, dag og natt, på to bredder. Ikke committet.
+  - 56 tester grønne. Headless Edge: begge plassene, dag og natt, på to bredder. Merget til `main` i `321bc4c`.
 - [x] 2026-11-30: **Spec 34 — Installerbar app.**
   - Nye filer: `manifest.webmanifest`, ikoner på 192 og 512, og `sw.js`.
   - Service workeren henter alltid fra nettet først og bruker cachen bare uten nett. Den rører aldri `/_vercel/`.
   - Alt registreres bare over http(s).
   - Når nettleseren tilbyr installering, vises en installeringslenke i leiren.
   - Headless Edge over localhost: manifestet leses uten feil, 14 filer caches, og spillet og en daglig dig starter med serveren slått av.
-  - Ikke committet.
+  - Merget til `main` i `321bc4c`.
 - [x] 2026-11-30: **Spec 33 — Statistikk.** En ny skjerm, «Stats», viser:
   - seks tall
   - dybden de siste 30 dagene
   - funn per sjeldenhet
   - andelen treff per kategori
 
-  Grafene følger dataviz-reglene: én serie i gull, tall som tekst og ingen forklaring. Headless Edge på to bredder og med en ny spiller. Ikke committet.
+  Grafene følger dataviz-reglene: én serie i gull, tall som tekst og ingen forklaring. Headless Edge på to bredder og med en ny spiller. Merget til `main` i `321bc4c`.
 - [x] 2026-11-30: **Spec 32 — Kalender over gamle digs.** «Past digs» viser alle digs siden Dig #1, én måned om gangen, og alle tidligere dager kan spilles. Før var det bare den siste uka. Sene digs teller fortsatt ikke for streaken. Headless Edge med falsk dato 5. januar 2027:
   - pilene stopper i begge ender
   - en dag som ikke er gravd, starter en sen dig
   - en gravd dag viser resultatet
   - i dag starter Today's Dig
 
-  Ikke committet.
-- [x] 2026-11-30: **Spec 31 — Delingsbilde.** «Share picture» på resultatskjermen lager en PNG av scenen med dig-nummer, de sju funnene og dybden. Den åpner delemenyen når nettleseren kan dele filer, og lastes ellers ned. Headless Edge: begge veiene på to bredder. Ikke verifisert: den ekte delemenyen på telefon. Ikke committet.
+  Merget til `main` i `321bc4c`.
+- [x] 2026-11-30: **Spec 31 — Delingsbilde.** «Share picture» på resultatskjermen lager en PNG av scenen med dig-nummer, de sju funnene og dybden. Den åpner delemenyen når nettleseren kan dele filer, og lastes ellers ned. Headless Edge: begge veiene på to bredder. Ikke verifisert: den ekte delemenyen på telefon. Merget til `main` i `321bc4c`.
 - [x] 2026-11-30: **Spec 30 — Pynt i leiren.** En ny fane i Wardrobe, «Camp», med tre valg som låses opp av merker:
   - Bunting (3 merker): snorflagg på bardunene
   - Paper Lanterns (6): lykter som gløder om natten
   - Campfire (9): bål med flammer og lys om natten
 
-  `dugup:deco` er med i backup. Uten pynt er scenen piksel-identisk med `main`. Ikke committet.
-- [x] 2026-11-30: **Spec 29 — Merker.** 16 merker på en ny skjerm, «Badges». Alt regnes ut fra lagrede data, så gamle spillere får sine med en gang. Nye måltyper: `total`, `tiers`, `cats` og `badges`. Nye merker vises i resultatboksen. Headless Edge: skjermen på to bredder, og en ekte runde gir «First Dig». Ikke committet.
+  `dugup:deco` er med i backup. Uten pynt er scenen piksel-identisk med `main`. Merget til `main` i `321bc4c`.
+- [x] 2026-11-30: **Spec 29 — Merker.** 16 merker på en ny skjerm, «Badges». Alt regnes ut fra lagrede data, så gamle spillere får sine med en gang. Nye måltyper: `total`, `tiers`, `cats` og `badges`. Nye merker vises i resultatboksen. Headless Edge: skjermen på to bredder, og en ekte runde gir «First Dig». Merget til `main` i `321bc4c`.
 - [x] 2026-11-30: **Spec 28 — UI-puss.** Kjæledyret står nå til høyre for figuren og vender mot den, og under graving ved høyre kant av sjakten. Før sto det foran kassa med kronetrofeet. Wardrobe åpner på Outfits. Pickaxe og Excalibur har fått håndtegnede ikoner, fordi de roterte ble stykket opp. 49 tester grønne. Headless Edge: alle kjæledyr med trofeet på to bredder, alle fanene i Wardrobe, leiren og museet. Uten kjæledyr er scenen piksel-identisk med før. Ingen konsollfeil. Merget til `main` og pushet 2026-11-30 etter beskjed fra eier.
 - [x] 2026-11-30: **Spec 27 — Seks nye dig sites.** Maya Jungle, Stonehenge, Great Wall, Roman Forum, Haunted Hill og Atlantis, alle åpne fra start. Nye byggeklosser, alle som data:
   - landemerker i horisonten (`far` og `fpal`)
