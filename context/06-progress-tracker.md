@@ -6,15 +6,17 @@ _Eneste kontekstfil som oppdateres kontinuerlig. Oppdater før og etter hver arb
 **Fase 1 — Robusthet og vedlikeholdbarhet.** Spillet er lansert (Dig #1 = 22. nov 2026). Spec 01–11 er merget: tester, stabil rotasjon fryst til jan 2028, filer delt opp, sjeldenhet og oppsummeringer forhåndsberegnet, to visuelle feil rettet (Spec 07), GitHub kjører testene ved hver push og daglig (Spec 08), matchingen godkjenner ikke lenger feil navn som et annet svar (Spec 09), og guder og kriger har fått svar fra Wikipedia (Spec 10). Alle 150 prompts har fått skrivemåter fra Wikipedia (Spec 11). Eier har sjekket Spec 04–06 på dugup.eu og sier at alt ser bra ut.
 
 ## In Progress
-- [ ] 2026-11-30: Eier sa «Ja fiks alt» om forslagene til mer kosmetikk. Seks specs, én om gangen, på branchen `cosmetics` (ingen commit før eier ber om det):
-  - **Spec 22:** julefigur og Christmas Camp i desember (først, fordi desember starter 1. des)
-  - **Spec 23:** verktøy
-  - **Spec 24:** kjæledyr
-  - **Spec 25:** funn-effekter
-  - **Spec 26:** trofé i leiren
-  - **Spec 27:** seks nye dig sites
+- [ ] 2026-11-30: Eier sa «Ja fiks alt» om forslagene til mer kosmetikk. Spec 22–27 er ferdige på branchen `cosmetics`, men ikke committet. Venter på eiers beskjed om commit og push. Spec 22 virker fra 1. desember.
 
 ## Completed
+- [x] 2026-11-30: **Spec 27 — Seks nye dig sites.** Maya Jungle, Stonehenge, Great Wall, Roman Forum, Haunted Hill og Atlantis, alle åpne fra start. Nye byggeklosser, alle som data:
+  - landemerker i horisonten (`far` og `fpal`)
+  - landskapene `ridges` (muren følger åsryggene, med vakttårn) og `sea`
+  - trær som sprites (`TREES`)
+  - regn og løv
+  - fargetone over himmelen (`tint`) og flaggermus
+
+  Wardrobe bygger forhåndsvisningene uten jorda under gresset og åpner på 34 ms i stedet for rundt 100 ms. Ingen ny lagring. 49 tester grønne. Headless Edge: alle seks på dag og natt, på 1100 og 390 px, og med graving. De fem gamle plassene og feiringen er piksel-identiske med `main`. Ingen konsollfeil. Ikke committet.
 - [x] 2026-11-30: **Spec 26 — Trofé i leiren.** Det beste funnet i museet står på en rød pute oppå kassa ved teltet, som en liten versjon av tier-ikonet. Kronen (tier 6) glimter. Valget er høyeste tier, så nyeste, så navn. Det oppdateres ved oppstart og etter hver runde. Museet viser hvilket funn som står utstilt. Ingen ny lagring. 49 tester grønne. Headless Edge: alle seks på to bredder, på snø og sand og med hund ved siden av. En ekte runde bytter trofeet. Uten funn er scenen piksel-identisk med `main`. Ingen konsollfeil. Ikke committet.
 - [x] 2026-11-30: **Spec 25 — Funn-effekter.** Fireworks (20 digs), Gold Rain (75 funn) og Lightning (streak på 21) i tillegg til konfetti, som er standard og uendret. De nye spilles fra tier 4 og vokser med tieren. På tier 6 erstatter de konfettien. Når man velger en effekt, spilles den med en gang. `dugup:fx` er med i backup. 47 tester grønne. Headless Edge: alle effektene i leiren og i sjakten, også på lav skjerm. Med konfetti er feiringen piksel-identisk med `main` (30 bilder), og en ekte runde låser opp Fireworks. Ingen konsollfeil. Ikke committet.
 - [x] 2026-11-30: **Spec 24 — Kjæledyr.** Hund (15 digs), Temple Cat (25 funn), Raven (streak på 10) og Baby Dino (3 funn som er «Forgotten by History»). «No pet» er standard. Kjæledyret sitter ved figuren i leiren og går til kanten av sjakten under graving. Det logrer i korte støt og hopper ved funn, med hjerte fra tier 4. Det er ren data (`PETS`, to rammer hver) og én oppføring i `KINDS`. `dugup:pet` er med i backup. 45 tester grønne. Headless Edge: alle fire i leiren, på vei og ved kanten. Uten kjæledyr er scenen piksel-identisk med `main`. Ingen konsollfeil. Ikke committet.
@@ -98,6 +100,17 @@ _Eneste kontekstfil som oppdateres kontinuerlig. Oppdater før og etter hver arb
 - Etter Spec 03 er det ikke lenger nok å laste opp bare `index.html` via GitHub-webgrensesnittet (se README «Updating the site»).
 
 ## Sesjonsnotater
+- **2026-11-30 (Spec 22–27):**
+  - **Metode:** Scene og Wardrobe er sjekket i headless Edge med falsk dato og seedet `Math.random`, og med pikselsammenligning mot en kopi av `main`. Slik er det vist at standardscenen er uendret: uten kjæledyr, med konfetti, uten trofé og på de fem gamle plassene.
+  - **Rettet underveis:**
+    - Fyrverkeriet var for svakt og ble kuttet på lave skjermer.
+    - Lynet druknet i det hvite blinket og fikk mørk himmel.
+    - Gullmyntene falt gjennom bakken.
+    - Rullen som trofé lignet et timeglass, og gravsteinen lignet et ansikt.
+    - Steinsirkelen var skjult bak figuren og skiltet.
+    - Wardrobe ble treg med elleve plasser.
+  - **Desember:** Father Christmas låses opp av en dig lagret under en desember-dato. Også digs som er spilt før Spec 22 er ute, teller, så en sen push mister bare Christmas Camp-standarden de første dagene.
+  - **Ikke verifisert:** ekte nettleser og telefon hos eier (390 px er emulert) og Vercel preview.
 - **2026-11-26 (Spec 14–17):**
   - **Spec 17, gjennomgang:** Wikidata alene var nesten rent. Lenkene fra listesidene var for det meste støy (land, dyr, Wayback Machine), så de slipper nå bare gjennom `keep`, som krever at beskrivelsen sier farao eller keiser. Jeg fjernet for hånd:
     - pyramider, kongelister, «Nomen» og et dynasti

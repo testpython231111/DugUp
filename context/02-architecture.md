@@ -39,7 +39,7 @@ Ingen byggesteg: vanlige `<link>`/`<script src>` med relative stier, så `index.
 | | `SMALL UTILS` (store, hashStr, mulberry32, shuffle, esc, datoer) |
 | | `PIXEL ART` (PAL, SPR, sprCanvas, frames) |
 | | `OUTFITS` (SKINS, palettbytter). Mål sjekkes med `progress()` (stats, museum, tier 6-funn, desember-digs), `goalHave` og `goalMet` (Spec 22). `TOOLS` (verktøy, Spec 23). `PETS` (kjæledyr: to rammer med tekst-rader og egen palett, Spec 24). `EFFECTS` (funn-effekter: navn, mål og ikon; selve effekten er kode i Scene, Spec 25). `KINDS` samler alt med mål: liste, lagringsnøkkel, standard og kortene i Wardrobe. `currentOf(kind)` faller tilbake til standarden, og `unlockedKeys()` gir `kind:id` for resultatboksen |
-| | `DIG SITES` (SITES: temaer for scenen over bakken, Spec 21) |
+| | `DIG SITES` (SITES: temaer for scenen over bakken, Spec 21). Spec 27 la til landskapene `ridges` (åsrygger med Den kinesiske mur) og `sea` (hav), landemerker i horisonten som data (`far` med egen palett `fpal`, plassert ut fra midten av scenen), `TREES` (trær som sprites), nedbøren `rain` og `leaves`, `tint` (fargetone over himmel, sol og skyer) og `bats`. Wardrobe bygger forhåndsvisningene med `build(true)`, som hopper over jorda under gresset |
 | | `TEXT NORMALISATION & MATCHING` (normalize, lev, buildPrompts, matchAnswer, fuzzyFind, KNOWN, pickRound, seasonOrder, generateSeason, dailyPrompts) |
 | | `RARITY` (RARITY_DATA, RARITY_MONTH, applyRarity, summaryFor, updateBadge) |
 | | `SOUND` |

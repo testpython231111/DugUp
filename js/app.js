@@ -451,8 +451,95 @@ const SITES = [
    props:[
      ['K...........K', 'KKKKKKKKKKKKK', '.vvvvvvvvvvv.', '..v...v...v..', 'vvvvvvvvvvvvv', '..v.......v..', '..v.......v..', '..v.......v..', '..v.......v..', '..v.......v..', '..V.......V..', '.KKK.....KKK.'],
      ['..x..', '.xxx.', 'xxxxX', '.zfX.', '.xxX.', '..x..', '.xxX.', 'xxxxX']
+   ]},
+  // Spec 27. far: landmarks on the horizon in the site's far palette (fpal); x is the centre's offset from the middle
+  // of the scene, and y sinks the landmark into the land it stands on (see farLayer). tint: [colour, amount] over the sky.
+  {id:'maya', name:'Maya Jungle', desc:'A stepped temple above the treetops, a carved stela and macaws that never stop talking.',
+   land:'hills', hills:['#6aa35f', '#86bd72', '#3f7d3a', '#529a45'], ground:['#6abe30', '#4e9a2c', '#3a7a24'],
+   tree:'kapok', treeCols:['#3f8a3a', '#62b04f', '#6b4a33', '#2f6b2c'], tent:['#d9a84a', '#b88a35'], flag:'#2f8a4a', bird:'#e04848',
+   flowers:['#ff6fae', '#ffd84a', '#ff8a3c'],
+   fpal:{l:'#d6d2b8', a:'#b8b49a', b:'#8f8c78', h:'#cdc9ae', H:'#a6a28a', d:'#4f4c40', v:'#6f9a5a'},
+   far:[{x:13, y:2, rows:['........bbbbb........', '.......aaaabbb.......', '.......aaadbbb.......', '.......aaadbbb.......', '......lllhhhaaa......', '......aaaHHHbbb......',
+     '......avahhhbbb......', '....lllllHHHaaaaa....', '....aaaaahhhbbvbb....', '....aavaaHHHbbbbb....', '..lllllllhhhaaaaaaa..', '..aaaaaaaHHHbbbbbbb..',
+     '..aaavaaahhhbbbbvbb..', 'lllllllllHHHaaaaaaaaa', 'aaaaaaaaahhhbbbbbbbbb', 'avaaaaaaaHHHbbbbbbvbb', 'aaaaaaaaahhhbbbbbbbbb']}],
+   ppal:{x:'#9aa08a', z:'#bfc4ac', X:'#6f7563', m:'#5f9a4a', a:'#d9823a', A:'#a85f28', k:'#2b1a10', r:'#c8442f'},
+   props:[
+     ['.xxxx.', 'xzzzzX', 'xzXXzX', 'xzXzzX', 'xzzzzX', 'xXzXzX', 'xzzzzX', 'xzXXzX', 'xzzXzX', 'xzzzzX', 'mxxxxm', 'XXXXXX'],
+     ['.kkkkk.', '..aaA..', '.aaaaA.', 'akrkrkA', 'aaaaaaA', 'arrrrrA', '.aaaAA.', '..AAA..']
+   ]},
+  {id:'henge', name:'Stonehenge', desc:'Standing stones on Salisbury Plain, a few sheep and the famous English weather.',
+   land:'hills', hills:['#a3c486', '#bbd69c', '#86b35f', '#9cc874'], ground:['#8fd14f', '#6abe30', '#4e9a2c'],
+   tree:'oak', treeCols:['#4e8a3a', '#6cab4f', '#5a3a20', '#3a6b2c'], tent:['#4e8a4a', '#3a6f38'], flag:'#c8442f',
+   flowers:['#fff6dc', '#ffd84a'], fall:'rain', tint:['#8a929a', 0.35],
+   fpal:{s:'#b4b4aa', S:'#8c8c84'},
+   far:[{x:-23, y:2, rows:['...sssssssss.........ssssssss.......', '...SSSSSSSSS.........SSSSSSSS.......', '....sS...sS..........sS...sS........',
+     '....sS...sS....sS....sS...sS........', '....sS...sS....sS....sS...sS....sS..', 'sS..sS...sS....sS....sS...sS....sS..', 'sS..sS...sS....sS....sS...sS....sS..',
+     'sS..sS...sS....sS....sS...sS....sS..', 'sS..sS...sS....sS....sS...sS....sS..', 'sS..sS...sS....sS....sS...sS....sS..', 'sS..sS...sS....sS....sS...sS....sS..',
+     'sS..sS...sS....sS....sS...sS..ssssSS']}],
+   ppal:{w:'#f4f1e8', W:'#cfc6b4', k:'#2b2b33', s:'#b4b4aa', S:'#8c8c84', m:'#6a9a4a'},
+   props:[
+     ['...wwww...', '.wwwwwwwkk', 'wwwwwwwwkk', 'wwwwwwwWk.', '.WWWWWWW..', '.k.k..k.k.'],
+     ['..ss..', '.sssS.', '.ssSS.', 'sssSSS', 'ssmSSS', 'sssSSS', 'smsSSS', 'ssSSSS']
+   ]},
+  {id:'wall', name:'Great Wall', desc:'The wall runs along every ridge in sight. A stone lion guards the camp.',
+   land:'ridges', hills:['#7fa878', '#9cc292', '#5f9a4a', '#77b05a'], wall:['#d2c09a', '#a8977a', '#6e6048'], ground:['#7fc84a', '#5fae3a', '#46902c'],
+   tree:'pine', treeCols:['#2f6b3a', '#4a8a4a', '#5a3a20'], tent:['#c8442f', '#9e3326'], flag:'#ffd84a',
+   flowers:['#ffd84a', '#ff6f6f'],
+   ppal:{x:'#9a9488', z:'#c4beb0', X:'#6e6a60', k:'#3a3630', b:'#5a3a20', r:'#e04848', R:'#a02a2a', y:'#ffd84a', K:'#2b1a10'},
+   props:[
+     ['.xxxx....', 'xzxzxx...', 'xkzzkX...', 'xzzzzX...', '.xXXx....', 'xxxxxxx..', 'xzxxxxXx.', 'xzxxxxXX.', '.xXxxXX..', 'XXXXXXXXX', 'xxxxxxxxX'],
+     ['bbbbbb.', 'b...K..', 'b..rrr.', 'b.rryrR', 'b.ryyrR', 'b.rrrRR', 'b..rRR.', 'b...K..', 'b......', 'b......', 'b......', 'bb.....']
+   ]},
+  {id:'forum', name:'Roman Forum', desc:'Temple columns, a triumphal arch and cypress trees. All roads lead here.',
+   land:'hills', hills:['#a9b98a', '#c3cfa0', '#8aa85f', '#a0bf72'], ground:['#a7c95a', '#86b041', '#6a9133'],
+   tree:'cypress', treeCols:['#2f5a32', '#4a7a45', '#5a3a20'], tent:['#c8442f', '#9e3326'], flag:'#ffd84a',
+   flowers:['#e04848', '#fff6dc'],
+   fpal:{m:'#e2dac6', M:'#bfb59c', k:'#8a806a'},
+   far:[{x:14, y:2, rows:['.........mmmmmM.........', '......mmmmmmmmmmmM......', '...mmmmmmmmmmmmmmmmmM...', 'kkkkkkkkkkkkkkkkkkkkkkkk', '.mmmmmmmmmmmmmmmmmmmmmM.',
+       '.MMMMMMMMMMMMMMMMMMMMMM.', '..mM..mM..mM..mM..mM.mM.', '..mM..mM..mM..mM..mM.mM.', '..mM..mM..mM..mM..mM.mM.', '..mM..mM..mM..mM..mM.mM.', '..mM..mM..mM..mM..mM.mM.',
+       '..mM..mM..mM..mM..mM.mM.', '..mM..mM..mM..mM..mM.mM.', '.mmmmmmmmmmmmmmmmmmmmmM.', 'mmmmmmmmmmmmmmmmmmmmmmMM']},
+     {x:-37, y:2, rows:['mmmmmmmmmmmmmmM', 'mkkkkkkkkkkkkkM', 'mmmmmmmmmmmmmmM', 'kkkkkkkkkkkkkkk', 'mmmmmm...mmmmmM', 'mmmmm.....mmmmM', 'mmmm.......mmmM',
+       'mkmm.......mkmM', 'mmmm.......mmmM', 'mkmm.......mkmM', 'mmmm.......mmmM', 'mmmm.......mmmM', 'MMMM.......MMMM']}],
+   ppal:{m:'#e8e0cc', M:'#bfb59c', k:'#7a7060'},
+   props:[
+     ['.m.M.', 'mmmMM', 'mmMmM', 'mMmMM', 'mmMmM', 'mMmMM', 'mmMmM', 'mMmMM', 'MMMMM', 'mmmmM'],
+     ['..mmm..', '.mmmmM.', '.mkmkM.', '.mmmmM.', '..mmM..', '.mmmmM.', 'mmmmmMM', '..mMM..', '..mMM..', '.mmmMM.', 'mmmmMMM']
+   ]},
+  {id:'haunted', name:'Haunted Hill', desc:'Crooked gravestones, a grinning pumpkin and bats. Some things are better left buried.',
+   land:'hills', hills:['#4a3f5e', '#5c4e72', '#2f2a3d', '#3d354f'], ground:['#6a7a4a', '#55643a', '#424e2e'],
+   tree:'bare', treeCols:['#2a2230', '#3d3346', '#2a2230'], tent:['#6a4a8a', '#523a6c'], flag:'#ff8a2c',
+   fall:'leaves', tint:['#3a2a4a', 0.45], bats:true, bird:'#1c1626',
+   fpal:{k:'#2a2236', K:'#1d1828', y:'#ffd84a'},
+   far:[{x:13, y:2, rows:['...K.............', '...K.............', '..KKK............', '.KKKKK......k....', '.kkykk......k....', '.kkkkk....KKKK...', '.kkkkk...KKKKKK..',
+     '.kkkkk..KKKKKKKK.', '.kkkkkkKKKKKKKKKK', '.kkykkkkkkkkkkkk.', '.kkkkkkkykkkykkk.', '.kkkkkkkkkkkkkkk.', '.kkykkkkkkkkkkkk.', '.kkkkkkkkkkykkkk.', '.kkkkkkkkkkkkkkk.']}],
+   ppal:{x:'#8a8696', z:'#aaa6b6', X:'#5e5a6a', m:'#5a6a3a', p:'#e07a2c', P:'#b05a1c', y:'#ffd84a', g:'#4e7a2c'},
+   props:[
+     ['.xxxxx.', 'xzzzzzX', 'xzzXzzX', 'xzXXXzX', 'xzzXzzX', 'xzzzzzX', 'xzXXXzX', 'xzzzzzX', 'mxxxxxm'],
+     ['...g...', '.ppgpP.', 'pypppyP', 'ppppPPP', 'pyyyyyP', 'ppyPyPP', '.pPPPP.'],
+     ['..x..', '.xxX.', 'xxxxX', '.xxX.', '..xX.', '..xX.', '..xX.', '.XXXX']
+   ]},
+  {id:'atlantis', name:'Atlantis', desc:'Columns of a sunken city rise from the sea. The gulls have seen everything.',
+   land:'sea', hills:['#8fb08a', '#a8c8a0', '#e6cc90', '#f0dca8'], water:['#3f86b8', '#8fd0ea'], ground:['#ecd296', '#d6b475', '#b9965a'],
+   soil:{0:['#c49a5c', '#a47c44', '#d8b27a']}, clouds:2,
+   tree:'palm', treeCols:['#4e9a2c', '#6abe30', '#8a5a36', '#6b4024'], tent:['#4aa3df', '#2f7fb0'], flag:'#e04848', bird:'#f4f4f0',
+   fpal:{m:'#d8d2c0', M:'#a8a290', w:'#cfeaf5'},
+   far:[{x:13, y:10, rows:['mmmmmmmmmmmmmM.............', 'MMMMMMMMMMMMMM.............', 'mmmmM....mmmmM.............', '.mmM......mmM..............',
+       '.mmM......mmM..............', '.mmM......mmM.......m......', '.mmM......mmM......mmM.....', '.mmM......mmM......mmM.....', '.mmM......mmM......mmM.....',
+       '.mmM......mmM......mmM..mM.', '.mmM......mmM......mmM.mmM.', '.mmM......mmM......mmM.mmM.', 'wwwww....wwwww....wwwwwwwww']},
+     {x:-62, y:10, rows:['mmmmM.....', '.mmM...m..', '.mmM..mmM.', '.mmM..mmM.', 'wwwww.wwww']}],
+   ppal:{a:'#4a5058', A:'#2f343a', t:'#c96b3a', T:'#8e4424'},
+   props:[
+     ['..aaa..', '..a.A..', '..aaA..', 'aaaaaAA', '...aA..', '...aA..', 'a..aA.A', 'aa.aAAA', '.aaaAA.'],
+     ['.T.T.', 'TtttT', '.ttt.', 'ttttT', 'tttTT', 'ttTTT', '.tTT.', '..T..']
    ]}
 ];
+// Trees added in Spec 27, drawn from the site's treeCols: a leaves (or bare wood), b light, c trunk, d shade
+const TREES = {
+  kapok:   ['...bbbbb...', '.bbabbbabb.', 'aaaaaaaaaaa', '.ddaddddad.', '....dcd....', '.....c.....', '.....c.....', '....cc.....', '.....c.....', '.....c.....', '.....c.....', '....ccc....'],
+  oak:     ['..bbbaa..', '.bbbaaaa.', 'bbaaaaaad', 'baaaaaadd', 'aaaaaaddd', '.adaaddd.', '...dcd...', '....c....', '....cc...', '....c....', '...ccc...'],
+  cypress: ['.a.', '.a.', 'baa', 'baa', 'baa', 'baa', 'baa', 'baa', 'baa', 'baa', '.a.', '.c.'],
+  bare:    ['a.......a', '.a..a..a.', '..a.a.a..', 'a..aaa..a', '.a..a..a.', '..a.aaa..', '...aa....', '....a....', '....ab...', '....ab...', '...aab...']
+};
 function siteById(id){ return SITES.find(s => s.id === id) || SITES[0]; }
 
 /* 9-slice pixel frames for CSS border-image */
@@ -1041,6 +1128,8 @@ const Scene = (function(){
   const hooks = {impact(){}, toss(){}, clonk(){}, find(){}};
   // soil colours of an era; a site may recolour a layer (Giza's sandy topsoil)
   const ecol = e => (site.soil && site.soil[ERAS.indexOf(e)]) || e.c;
+  // a site may tint the sky, the sun and the clouds (Spec 27: grey English weather, the gloom of Haunted Hill)
+  const tint = c => site.tint ? mix(c, site.tint[0], site.tint[1]) : c;
 
   /* ---------- poses: shovel = grip point + angle; hands = point on the shovel (t) or free (x,y) ---------- */
   const RAW = {
@@ -1411,11 +1500,19 @@ const Scene = (function(){
     const L = site.land, c = site.hills.map(hx), cS = site.hills.map(h => hx(mix(h, '#1c2233', 0.22)));
     const tri = k => Math.abs(((k % 2) + 2) % 2 - 1);
     const peak = x => SKY - 14 - Math.round(14*tri(x*0.045 + 0.3) + 5*tri(x*0.13 + 1.1));
+    // Spec 27: green ridges for the Great Wall, with a watchtower on every peak of the far one
+    const ridgeH = x => 9*tri(x*0.03 + 0.15) + 3*tri(x*0.11 + 0.8), ridge = x => SKY - 20 - Math.round(ridgeH(x));
+    const towers = []; if (L === 'ridges') for (let x = 28; x < W + 3; x += 67) towers.push(x);
     const fc = site.fuji && site.fuji.map(hx), fx = Math.round(W * 0.3);
     const pc = site.pyramid && site.pyramid.map(hx), px = Math.round(W * 0.72), pyrs = [[px + 26, 13], [px, 24]];
-    const wc = site.water && site.water.map(hx);
+    const wc = site.water && site.water.map(hx), wl = site.wall && site.wall.map(hx);
+    // the top of the far land at x; the landmarks of a site (site.far) stand on it
+    const farTop = x => L === 'fjord' ? peak(x) : L === 'ridges' ? ridge(x) : L === 'sea' ? SKY - 17
+      : L === 'dunes' ? SKY - 13 - Math.round(3*Math.sin(x*0.03 + 0.5) + 2*Math.sin(x*0.09 + 2))
+      : SKY - 16 - Math.round(4*Math.sin(x*0.045 + 0.5) + 3*Math.sin(x*0.11 + 2));
+    const farPix = site.far ? farLayer(farTop, c[0]) : null;
     for (let x=0;x<W;x++){
-      let hf = SKY - 16 - Math.round(4*Math.sin(x*0.045 + 0.5) + 3*Math.sin(x*0.11 + 2));
+      let hf = farTop(x);
       let hn = SKY - 8 - Math.round(3*Math.sin(x*0.07 + 1.3) + 2*Math.sin(x*0.19));
       if (fc && Math.abs(x - fx) <= 40){
         // Fuji: a flat crater top and concave slopes, snow above a ragged line, the right side in shade
@@ -1425,12 +1522,28 @@ const Scene = (function(){
       }
       if (L === 'fjord'){
         // jagged mountains with snow above a fixed height, then the water and a low shore
-        hf = peak(x); const sh = peak(x + 1) > hf;
+        const sh = peak(x + 1) > hf;
         for (let y=hf;y<SKY;y++){ const snow = y < SKY - 25 + (bay[y%4][x%4] < 6 ? 1 : 0); put(x, y, snow ? (sh ? cS[1] : c[1]) : (sh ? cS[0] : c[0])); }
         for (let y=SKY-13;y<SKY;y++) put(x, y, h2(x >> 2, y, 21) < 0.16 ? wc[1] : wc[0]);
         hn = SKY - 5 - Math.round(2*Math.sin(x*0.07 + 1.3) + 2*Math.sin(x*0.17));
+      } else if (L === 'sea'){
+        // open sea up to a low horizon, glinting here and there; the near land is a strip of beach
+        for (let y=hf;y<SKY;y++) put(x, y, y === hf || h2(x >> 2, y, 21) < 0.12 ? wc[1] : wc[0]);
+        hn = SKY - 4 - Math.round(Math.sin(x*0.06 + 1.3) + Math.sin(x*0.17));
+      } else if (L === 'ridges'){
+        // the slopes facing right are in shade (read from the smooth curve, so shallow slopes do not stripe);
+        // the wall is two rows on the ridge with crenels on every other column
+        const sh = ridgeH(x + 1) < ridgeH(x);
+        for (let y=hf;y<SKY;y++) put(x, y, sh ? cS[0] : c[0]);
+        put(x, hf - 1, wl[1]); put(x, hf - 2, wl[0]); if (x % 2 === 0) put(x, hf - 3, wl[0]);
+        for (const tw of towers){
+          const d = x - tw; if (d < -2 || d > 2) continue;
+          const b = ridge(tw) - 2;
+          for (let y=b-6;y<=b;y++) if (y > b - 6 || d % 2 === 0) put(x, y, d === 0 && (y === b - 3 || y === b - 4) ? wl[2] : d > 0 ? wl[1] : wl[0]);
+        }
+        hn = SKY - 7 - Math.round(3*Math.sin(x*0.08 + 0.4) + 2*Math.sin(x*0.21));
       } else {
-        if (L === 'dunes'){ hf = SKY - 13 - Math.round(3*Math.sin(x*0.03 + 0.5) + 2*Math.sin(x*0.09 + 2)); hn = SKY - 6 - Math.round(2*Math.sin(x*0.05 + 1.3) + Math.sin(x*0.13)); }
+        if (L === 'dunes') hn = SKY - 6 - Math.round(2*Math.sin(x*0.05 + 1.3) + Math.sin(x*0.13));
         for (let y=hf;y<SKY;y++) put(x, y, y === hf ? c[1] : c[0]);
       }
       if (pc) for (const [p, hw] of pyrs){
@@ -1438,12 +1551,27 @@ const Scene = (function(){
         const top = SKY - 7 - (hw - d), lit = x <= p;
         for (let y=top;y<SKY;y++) put(x, y, lit ? ((SKY - y) % 3 === 0 && y > top ? pc[2] : pc[0]) : pc[1]);
       }
+      if (farPix) for (let y=0;y<SKY;y++){ const v = farPix[y*W + x]; if (v) put(x, y, v); }
       for (let y=hn;y<SKY;y++) put(x, y, y === hn ? c[3] : c[2]);
     }
   }
+  // Spec 27: landmarks as sprites in the site's far palette. Each stands on the far land below its centre (cx + f.x),
+  // sunk f.y rows into it, and where the land drops away under the landmark it gets a mound of the land's colour.
+  function farLayer(top, fill){
+    const pix = new Array(W * SKY).fill(null), pal = {};
+    for (const k in site.fpal) pal[k] = hx(site.fpal[k]);
+    const set = (x, y, v) => { if (x >= 0 && x < W && y >= 0 && y < SKY) pix[y*W + x] = v; };
+    for (const f of site.far){
+      const w = f.rows[0].length, h = f.rows.length, x0 = cx + f.x - (w >> 1), base = top(cx + f.x) + (f.y || 0);
+      for (let i=0;i<w;i++) for (let y=base;y<top(x0 + i);y++) set(x0 + i, y, fill);
+      f.rows.forEach((r, j) => { for (let i=0;i<w;i++) if (pal[r[i]]) set(x0 + i, base - h + j, pal[r[i]]); });
+    }
+    return pix;
+  }
   function drawTree(g, x, ty){
     const k = site.tree, c = site.treeCols, base = ty + 9;
-    if (k === 'pine' || k === 'xmas' || k === 'spruce'){
+    if (TREES[k]){ const rows = TREES[k]; stamp(g, rows, {a: c[0], b: c[1], c: c[2], d: c[3]}, x - (rows[0].length >> 1), base - rows.length); }
+    else if (k === 'pine' || k === 'xmas' || k === 'spruce'){
       const rows = k === 'spruce' ? [1,3,3,5,5,7,7,9] : [1,3,3,5,5,7], y0 = ty - 1 - (rows.length - 6);
       g.fillStyle = c[2]; g.fillRect(x, ty + 6, 1, 3);
       rows.forEach((w, r) => {
@@ -1472,13 +1600,15 @@ const Scene = (function(){
     }
   }
 
-  function build(){
+  // shallow: the soil is filled in only just below the grass. The wardrobe's previews never show deeper, and with
+  // eleven sites (Spec 27) filling it all made the wardrobe slow to open. Everything else is drawn the same.
+  function build(shallow){
     off = document.createElement('canvas'); off.width = W; off.height = SKY + DEPTH;
     const g = off.getContext('2d');
     const img = g.createImageData(W, SKY + DEPTH), D = img.data;
     const put = (x, y, c) => { const k = (y*W + x)*4; D[k] = c[0]; D[k+1] = c[1]; D[k+2] = c[2]; D[k+3] = 255; };
     const bay = [[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]];
-    const bands = PH.bands.map(hx);
+    const bands = PH.bands.map(b => hx(tint(b)));
     for (let y=0;y<SKY;y++){
       const f = (y / (SKY - 1)) * (bands.length - 1), base = Math.floor(f), fr = f - base;
       for (let x=0;x<W;x++) put(x, y, (fr > bay[y%4][x%4]/16 && base + 1 < bands.length) ? bands[base + 1] : bands[base]);
@@ -1494,7 +1624,7 @@ const Scene = (function(){
     }
     if (PH.sun){
       const sx = PH.sun.x < 1 && PH.sun.x > 0 ? Math.round(W * PH.sun.x) : (PH.sun.x < 0 ? W + PH.sun.x : PH.sun.x);
-      const sy = PH.sun.y < 0 ? SKY + PH.sun.y : PH.sun.y, c = PH.sun.c.map(hx);
+      const sy = PH.sun.y < 0 ? SKY + PH.sun.y : PH.sun.y, c = PH.sun.c.map(s => hx(tint(s)));
       for (let y=sy-11;y<=sy+11;y++) for (let x=sx-11;x<=sx+11;x++){
         if (x < 0 || x >= W || y < 0 || y >= SKY) continue; const d = Math.hypot(x - sx, y - sy);
         if (d <= 4.5) put(x, y, c[0]); else if (d <= 6.5) put(x, y, c[1]); else if (d <= 9 && bay[y%4][x%4] < 6) put(x, y, c[2]);
@@ -1514,7 +1644,7 @@ const Scene = (function(){
     const eraCols = ERAS.map(e => ecol(e).map(hx)), lineCols = ERAS.map(e => hx(mix(ecol(e)[1], '#000000', 0.25)));
     for (let x=0;x<W;x++){
       const bnd = ERAS.map((_, i) => i === 0 ? 0 : boundary(i, x));
-      for (let y=0;y<DEPTH;y++){
+      for (let y=0;y<(shallow ? 4 : DEPTH);y++){
         let ei = 0; for (let i=1;i<ERAS.length;i++) if (y >= bnd[i]) ei = i;
         const cols = eraCols[ei], hv = h2(x, y, 1);
         let col = cols[0];
@@ -1736,9 +1866,17 @@ const Scene = (function(){
   }
 
   // snow or petals over the camp; cosmetic, so Math.random is fine (nothing here has to match between players)
+  const LEAVES = ['#e07a2c', '#c8442f', '#d9a03a', '#8a5a36'];
   function initFall(){
     fall = [];
     if (!site.fall) return;
+    if (site.fall === 'rain' || site.fall === 'leaves'){
+      // Spec 27: fast, slanting rain over Stonehenge; slow autumn leaves drifting over Haunted Hill
+      const rain = site.fall === 'rain', n = Math.round(W * (rain ? 0.3 : 0.12));
+      for (let i=0;i<n;i++) fall.push({x: Math.random() * W, y: -Math.random() * SKY, v: rain ? 70 + Math.random() * 30 : 5 + Math.random() * 5,
+        drift: rain ? -14 : 4 + Math.random() * 6, ph: Math.random() * 6.28, big: Math.random() < 0.3});
+      return;
+    }
     const petals = site.fall === 'petals', n = Math.round(W * (petals ? 0.18 : 0.35));
     for (let i=0;i<n;i++) fall.push({x: Math.random() * W, y: -Math.random() * SKY, v: petals ? 4 + Math.random() * 4 : 5 + Math.random() * 7,
       drift: petals ? 5 + Math.random() * 4 : 0, ph: Math.random() * 6.28, big: Math.random() < 0.2});
@@ -1748,7 +1886,9 @@ const Scene = (function(){
     const petals = site.fall === 'petals';
     for (const f of fall){
       const x = Math.round(f.x), y = Math.round(f.y - camR); if (y < 0 || y >= H) continue;
-      if (petals){ ctx.fillStyle = f.big ? '#f7b6cb' : '#ffd6e2'; if (Math.floor(t * 3 + f.ph) % 2) ctx.fillRect(x, y, 2, 1); else ctx.fillRect(x, y, 1, 1); }
+      if (site.fall === 'rain'){ ctx.globalAlpha = 0.55; ctx.fillStyle = '#d4e2f0'; ctx.fillRect(x, y, 1, f.big ? 3 : 2); ctx.globalAlpha = 1; }
+      else if (site.fall === 'leaves'){ ctx.fillStyle = LEAVES[Math.floor(f.ph) % LEAVES.length]; if (Math.floor(t * 2.5 + f.ph) % 2) ctx.fillRect(x, y, 2, 1); else ctx.fillRect(x, y, 1, 2); }
+      else if (petals){ ctx.fillStyle = f.big ? '#f7b6cb' : '#ffd6e2'; if (Math.floor(t * 3 + f.ph) % 2) ctx.fillRect(x, y, 2, 1); else ctx.fillRect(x, y, 1, 1); }
       else { ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y, 1, 1); if (f.big){ ctx.globalAlpha = 0.5; ctx.fillRect(x - 1, y, 3, 1); ctx.fillRect(x, y - 1, 1, 3); ctx.globalAlpha = 1; } }
     }
   }
@@ -1756,20 +1896,21 @@ const Scene = (function(){
     for (const c of clouds.slice(0, site.clouds != null ? site.clouds : clouds.length)){
       const y = Math.round(c.y - SKY - camR); if (y > H || y < -8) continue;
       const x = Math.round(c.x), w = c.w;
-      ctx.fillStyle = PH.cloud[0]; ctx.fillRect(x + 3, y, w - 7, 1); ctx.fillRect(x + 1, y + 1, w - 3, 1); ctx.fillRect(x, y + 2, w, 2);
-      ctx.fillStyle = PH.cloud[1]; ctx.fillRect(x + 1, y + 4, w - 2, 1);
+      ctx.fillStyle = tint(PH.cloud[0]); ctx.fillRect(x + 3, y, w - 7, 1); ctx.fillRect(x + 1, y + 1, w - 3, 1); ctx.fillRect(x, y + 2, w, 2);
+      ctx.fillStyle = tint(PH.cloud[1]); ctx.fillRect(x + 1, y + 4, w - 2, 1);
     }
     for (const s of stars){
       const y = s.y - SKY - camR; if (y < 0 || y >= H) continue;
       const v = Math.sin(t * 1.7 + s.ph);
       if (v > 0.55){ ctx.fillStyle = s.c; ctx.fillRect(s.x, y, 1, 1); if (v > 0.93){ ctx.globalAlpha = 0.5; ctx.fillRect(s.x - 1, y, 3, 1); ctx.fillRect(s.x, y - 1, 1, 3); ctx.globalAlpha = 1; } }
     }
-    if (!PH.birds) return;
+    if (!PH.birds && !site.bats) return;   // bats (Spec 27) are out at any hour
     ctx.fillStyle = site.bird || '#3b2a2a';
     for (const b of birds){
       const y = Math.round(b.y - SKY - camR), x = Math.round(b.x); if (y > H || y < -4) continue;
-      if (Math.floor(t * 4 + b.ph) % 2){ ctx.fillRect(x - 2, y, 1, 1); ctx.fillRect(x + 2, y, 1, 1); ctx.fillRect(x - 1, y + 1, 1, 1); ctx.fillRect(x + 1, y + 1, 1, 1); }
+      if (Math.floor(t * (site.bats ? 9 : 4) + b.ph) % 2){ ctx.fillRect(x - 2, y, 1, 1); ctx.fillRect(x + 2, y, 1, 1); ctx.fillRect(x - 1, y + 1, 1, 1); ctx.fillRect(x + 1, y + 1, 1, 1); }
       else { ctx.fillRect(x - 2, y + 1, 2, 1); ctx.fillRect(x + 1, y + 1, 2, 1); ctx.fillRect(x, y, 1, 1); }
+      if (site.bats) ctx.fillRect(x, y + 1, 1, 1);   // a body between the wings
     }
   }
 
@@ -1972,7 +2113,7 @@ const Scene = (function(){
       const keep = [ctx, site, skin, tool, pose, blink, sweatT, exclT, lampPos, W, cx, sL, sR, off, stars];
       try{
         W = c2.width; cx = Math.floor(W / 2); sL = cx - 13; sR = cx + 12; site = siteById(id);
-        build();
+        build(true);
         ctx = c2.getContext('2d'); ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, W, c2.height);
         const top = SKY + 4 - c2.height;
         ctx.drawImage(off, 0, top, W, c2.height, 0, 0, W, c2.height);
@@ -2590,6 +2731,6 @@ document.addEventListener('keydown', e => {
 });
 
 // test hook (harmless in production)
-window.__dugup = {PROMPTS, matchAnswer, normalize, pickRound, dailyPrompts, practicePrompts, seasonOrder, seasonIds, FROZEN_SEASONS, RARITY_MONTH, summaryFor, suggestURL, encodeBackup, decodeBackup, backupCode, restoreBackup, state, Scene, Sound, SKINS, SITES, TOOLS, PETS, EFFECTS, KINDS, TIERS, SPR, PAL, bestFind, GOALS: Object.keys(REQ_TEXT), progress, goalHave, currentOf, unlockedKeys, currentSite, defaultSite, unlockedIds, openWardrobe, openMuseum, openArchive};
+window.__dugup = {PROMPTS, matchAnswer, normalize, pickRound, dailyPrompts, practicePrompts, seasonOrder, seasonIds, FROZEN_SEASONS, RARITY_MONTH, summaryFor, suggestURL, encodeBackup, decodeBackup, backupCode, restoreBackup, state, Scene, Sound, SKINS, SITES, TREES, TOOLS, PETS, EFFECTS, KINDS, TIERS, SPR, PAL, bestFind, GOALS: Object.keys(REQ_TEXT), progress, goalHave, currentOf, unlockedKeys, currentSite, defaultSite, unlockedIds, openWardrobe, openMuseum, openArchive};
 })();
 
