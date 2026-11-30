@@ -38,7 +38,7 @@ Ingen byggesteg: vanlige `<link>`/`<script src>` med relative stier, så `index.
 | | `CONFIG` (ROUND_SIZE, TIME_LIMIT, EPOCH, TIERS) |
 | | `SMALL UTILS` (store, hashStr, mulberry32, shuffle, esc, datoer) |
 | | `PIXEL ART` (PAL, SPR, sprCanvas, frames) |
-| | `OUTFITS` (SKINS, palettbytter). Mål sjekkes med `progress()` (stats, museum, tier 6-funn, desember-digs), `goalHave` og `goalMet` (Spec 22). `TOOLS` (verktøy, Spec 23). `KINDS` samler alt med mål: liste, lagringsnøkkel, standard og kortene i Wardrobe. `currentOf(kind)` faller tilbake til standarden, og `unlockedKeys()` gir `kind:id` for resultatboksen |
+| | `OUTFITS` (SKINS, palettbytter). Mål sjekkes med `progress()` (stats, museum, tier 6-funn, desember-digs), `goalHave` og `goalMet` (Spec 22). `TOOLS` (verktøy, Spec 23). `PETS` (kjæledyr: to rammer med tekst-rader og egen palett, Spec 24). `KINDS` samler alt med mål: liste, lagringsnøkkel, standard og kortene i Wardrobe. `currentOf(kind)` faller tilbake til standarden, og `unlockedKeys()` gir `kind:id` for resultatboksen |
 | | `DIG SITES` (SITES: temaer for scenen over bakken, Spec 21) |
 | | `TEXT NORMALISATION & MATCHING` (normalize, lev, buildPrompts, matchAnswer, fuzzyFind, KNOWN, pickRound, seasonOrder, generateSeason, dailyPrompts) |
 | | `RARITY` (RARITY_DATA, RARITY_MONTH, applyRarity, summaryFor, updateBadge) |
@@ -92,7 +92,7 @@ Begge scriptene sender `User-Agent: DugUpRarity/1.0 (https://dugup.eu)`, venter 
 ## System Boundaries
 - **Data** (`PROMPT_DATA`) inneholder ingen logikk.
 - **Matching** (`normalize`, `matchAnswer`) er rene funksjoner uten DOM — skal forbli testbare i Node.
-- **Scene** og **Sound** eksponerer kun et lite API (`Scene.setDepth/setSkin/setTool/setSite/skip/hooks`, `Sound.dig/find/click…`) og vet ingenting om spillregler.
+- **Scene** og **Sound** eksponerer kun et lite API (`Scene.setDepth/setSkin/setTool/setPet/setSite/skip/hooks`, `Sound.dig/find/click…`) og vet ingenting om spillregler.
 - **GAME** er eneste lag som leser/skriver `state` og `localStorage`.
 
 ## Storage Model (`localStorage`, nøkler med prefiks `dugup:`)
@@ -103,6 +103,7 @@ Begge scriptene sender `User-Agent: DugUpRarity/1.0 (https://dugup.eu)`, venter 
 | `dugup:museum` | `{ "<promptId>|<display>": {t, p, q, w, a, n, d} }` |
 | `dugup:skin` | Valgt outfit-id |
 | `dugup:tool` | Valgt verktøy-id (Spec 23). Ukjent eller ikke låst opp gir `spade` |
+| `dugup:pet` | Valgt kjæledyr-id (Spec 24). Ukjent eller ikke låst opp gir `none` |
 | `dugup:site` | Valgt dig site-id (Spec 21). Ukjent eller manglende gir `defaultSite()`: `yule` i desember, ellers `meadow` (Spec 22) |
 | `dugup:muted` | Bool |
 

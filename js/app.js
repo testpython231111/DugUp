@@ -333,6 +333,28 @@ const TOOLS = [
   {id:'hammer', name:'Mjölnir', desc:'Thor\'s hammer. Not technically a digging tool. Works anyway.', req:{type:'perfect', n:3}},
   {id:'excalibur', name:'Excalibur', desc:'Pulled from the stone, and now going back into the ground.', req:{type:'legend', n:5}}
 ];
+// Pets (Spec 24): two frames facing the shaft (the second wags the tail or ruffles the feathers), outline 'o' from PAL.
+// "No pet" has only an icon for the wardrobe (an empty bowl) and nothing in the scene.
+const PETS = [
+  {id:'none', name:'No pet', desc:'Just you and the dirt.', req:null, pal:{r:'#c8442f', R:'#8f2a1f', y:'#ffd84a'},
+   icon:['oooooooooo', 'orrrrrrrRo', '.oryrrrRo.', '..oooooo..']},
+  {id:'dog', name:'Dog', desc:'A good dog who has never met a bone it didn\'t like.', req:{type:'digs', n:15},
+   pal:{b:'#c98d4c', B:'#8a5a36', w:'#f2e2b8', K:'#1f1b1b', n:'#2b1a10', t:'#e04848'},
+   frames:[['.....oooo...', '....oBbbbo..', '...oBBbKbboo', '...oBbbbbbbn', '....obbwwoo.', 'o...obwwo...', 'bo.obbwwbo..', 'obobbbbbbo..', '.obbbbbBbo..', '..oooooooo..'],
+           ['.....oooo...', '....oBbbbo..', '...oBBbKbboo', '...oBbbbbbbn', '....obbwwot.', '....obwwo...', 'oo.obbwwbo..', 'bbobbbbbbo..', '.obbbbbBbo..', '..oooooooo..']]},
+  {id:'cat', name:'Temple Cat', desc:'Sacred in ancient Egypt, and it has not forgotten.', req:{type:'museum', n:25},
+   pal:{k:'#2e2a33', K:'#1a171d', y:'#ffd84a', g:'#7fd05a', p:'#e88aa0'},
+   frames:[['......o.o...', '.....okokk..', '.....okkkko.', '.....okgkgo.', '......okpo..', 'o.....oyyo..', 'ko...okkko..', 'oko.okkkkko.', '.okokkkKkko.', '..oooooooo..'],
+           ['......o.o...', '.....okokk..', '.....okkkko.', '.....okgkgo.', '......okpo..', '......oyyo..', 'oo...okkko..', 'kko.okkkkko.', '.okokkkKkko.', '..oooooooo..']]},
+  {id:'raven', name:'Raven', desc:'One of Odin\'s two ravens. The other one is busy.', req:{type:'streak', n:10},
+   pal:{k:'#26232e', s:'#43405e', w:'#ffffff', x:'#8f9ca3', X:'#6b7177'},
+   frames:[['....ooo.....', '...okkko....', '...okwkooo..', '...okkkxxxo.', '...okkkooo..', '..okskkko...', '.oksskkko...', 'oksskkkko...', 'okkkkkko....', '.ooxooxo....', '...X..X.....'],
+           ['............', '....ooo.....', '...okkkoo...', '...okwkxxo..', '..okkkkoxo..', '.oksskkko...', 'oksssskko...', 'okssskkko...', 'okkkkkko....', '.ooxooxo....', '...X..X.....']]},
+  {id:'dino', name:'Baby Dino', desc:'Dug up from the fossil beds. It followed you home.', req:{type:'legend', n:3},
+   pal:{j:'#62b06d', J:'#3e7d4b', n:'#f2e2b8', K:'#1f1b1b', w:'#ffffff'},
+   frames:[['.....oooo...', '....ojjjjo..', '....ojwKjjo.', '....ojjjjjjo', '.....oJjnnoo', 'o....ojjo...', 'jo..ojjjjo..', 'ojoojjjnnjo.', '.ojjjjjnnjo.', '..oJoooJoo..'],
+           ['.....oooo...', '....ojjjjo..', '....ojwKjjo.', '....ojjjjjjo', '.....oJjnnoo', '.....ojjo...', '....ojjjjo..', 'ooooojjnnjo.', 'jjjjjjjnnjo.', '..oJoooJoo..']]}
+];
 const REQ_TEXT = {
   digs: n => 'Play ' + n + ' digs',
   streak: n => 'Keep a ' + n + '-day streak',
@@ -990,6 +1012,7 @@ const Scene = (function(){
   let skin = SKINS[0], lampPos = null, tool = 'spade';
   let phase = phaseAt(new Date()), PH = PHASES[phase], phaseCheck = 0, forcedPhase = null, stars = [];
   let site = SITES[0], fall = [];
+  let pet = null, petPal = null, petX = null, petHopT = -9, petHops = 0;
   const hooks = {impact(){}, toss(){}, clonk(){}, find(){}};
   // soil colours of an era; a site may recolour a layer (Giza's sandy topsoil)
   const ecol = e => (site.soil && site.soil[ERAS.indexOf(e)]) || e.c;
@@ -1213,10 +1236,13 @@ const Scene = (function(){
   }
   function drawParts(camR, front){
     for (const p of parts){
-      const isFront = p.type === 'spark' || p.type === 'confetti' || p.type === 'twinkle';
+      const isFront = p.type === 'spark' || p.type === 'confetti' || p.type === 'twinkle' || p.type === 'heart';
       if (isFront !== front) continue;
       const x = Math.round(p.x), y = Math.round(p.y - camR), k = Math.max(0, p.life / p.max);
-      if (p.type === 'dust'){
+      if (p.type === 'heart'){
+        if (k < 0.3 && Math.floor(t * 16) % 2) continue;
+        ctx.fillStyle = p.col; ctx.fillRect(x - 1, y, 1, 1); ctx.fillRect(x + 1, y, 1, 1); ctx.fillRect(x - 1, y + 1, 3, 1); ctx.fillRect(x, y + 2, 1, 1);
+      } else if (p.type === 'dust'){
         ctx.globalAlpha = 0.5 * k; ctx.fillStyle = p.col;
         const r = 1 + Math.round((1 - k) * 2);
         ctx.fillRect(x - r, y, r*2 + 1, 1); ctx.fillRect(x, y - r, 1, r*2 + 1);
@@ -1584,6 +1610,31 @@ const Scene = (function(){
       for (let k=0;k<w;k++){ const x = sR + 2 + k; ctx.fillStyle = h2(x, r, 8) < 0.2 ? hc[1] : (r === mh - 1 || k === w - 1 ? hc[2] : hc[0]); ctx.fillRect(x, y, 1, 1); }
     }
   }
+  /* ---------- the pet (Spec 24): next to the digger at camp, at the rim of the shaft while digging, hops on a find ---------- */
+  function petSpot(w){ return depth > 0.5 || job ? sL - 2 - w : cx - 8 - w; }
+  function updatePet(dt){
+    if (!pet) return;
+    const to = petSpot(pet.frames[0][0].length);
+    if (petX == null || Math.abs(to - petX) < 0.5) petX = to;
+    else petX += Math.sign(to - petX) * Math.min(Math.abs(to - petX), 26 * dt);
+  }
+  function petHop(tier){
+    if (!pet || tier <= 0) return;
+    petHopT = t; petHops = tier >= 5 ? 3 : tier >= 3 ? 2 : 1;
+    if (tier >= 4 && petX != null) emit({type:'heart', x: petX + pet.frames[0][0].length - 4, y: -pet.frames[0].length - 2, vx: 0, vy: -9, g: 0, life: 1.3, size: 1, col: '#e04848'});
+  }
+  function drawPet(camR){
+    if (!pet || petX == null) return;
+    const gy = -camR; if (gy < -2 || gy > H + 14) return;
+    const to = petSpot(pet.frames[0][0].length), moving = Math.abs(to - petX) >= 0.5;
+    const hk = (t - petHopT) / 0.3, hopping = hk >= 0 && hk < petHops;
+    const wag = (t % 4) < 1.2 && Math.floor(t * 5) % 2 === 1;   // wags in short bursts, not all the time
+    let rows = pet.frames[(moving ? Math.floor(t * 8) % 2 === 1 : hopping || wag) ? 1 : 0];
+    if (moving && to < petX) rows = rows.map(r => r.split('').reverse().join(''));   // walks to the left facing left
+    const dy = hopping ? -Math.round(Math.sin((hk % 1) * Math.PI) * 4) : 0;
+    stamp(ctx, rows, petPal, Math.round(petX), gy - rows.length + dy);
+  }
+
   // snow or petals over the camp; cosmetic, so Math.random is fine (nothing here has to match between players)
   function initFall(){
     fall = [];
@@ -1631,6 +1682,7 @@ const Scene = (function(){
     depth = Math.abs(diff) < 0.05 ? depthT : depth + diff * Math.min(1, dt * 9);
     cam += (camTarget() - cam) * Math.min(1, dt * 7);
     updateParts(dt);
+    updatePet(dt);
     for (const c of clouds){ c.x += c.v * dt; if (c.x > W + 4) c.x = -c.w - 4; }
     for (const b of birds){ b.x += b.v * dt; if (b.x > W + 6){ b.x = -6; b.y = 12 + Math.random()*22; } }
     for (const f of fall){
@@ -1652,6 +1704,7 @@ const Scene = (function(){
     drawSky(camR);
     drawShaft(camR, feet);
     drawHeap(camR);
+    drawPet(camR);
     const fx = charX(), fy = feet - camR;
     drawRig(fx, fy);
     drawParts(camR, false);
@@ -1734,7 +1787,7 @@ const Scene = (function(){
   function resolve(){
     if (!job || job.done) return;
     job.done = true;
-    if (job.tier > 0){ floatTxt = {s: '+' + TIERS[job.tier].pts + 'M', t0: t}; celebrateFX(job.tier); }
+    if (job.tier > 0){ floatTxt = {s: '+' + TIERS[job.tier].pts + 'M', t0: t}; celebrateFX(job.tier); petHop(job.tier); }
     hooks.find(job.tier);
     const cb = job.onFind; job.onFind = null; if (cb) cb();
   }
@@ -1751,7 +1804,7 @@ const Scene = (function(){
     setDepth(m, instant){
       clearAnim(); job = null; item = null; floatTxt = null; pose = P.idle;
       depthT = Math.max(0, Math.min(m, 840));
-      if (instant){ depth = depthT; parts = []; snapCam(); }
+      if (instant){ depth = depthT; parts = []; snapCam(); petX = null; }
     },
     dig(opts){
       if (job && !job.done) this.skip();
@@ -1781,15 +1834,22 @@ const Scene = (function(){
       clearAnim(); job = null; floatTxt = null;
       if (!tier){ this.shrug(); return; }
       item = {tier, t0: t, from: [charX() + 8, feetW() - 2]};
-      queue('holdup', 0.24, 'out', () => celebrateFX(tier)); queue('holdup', 1.8, 'lin'); queue('idle', 0.3, 'io', release);
+      queue('holdup', 0.24, 'out', () => { celebrateFX(tier); petHop(tier); }); queue('holdup', 1.8, 'lin'); queue('idle', 0.3, 'io', release);
     },
     setSkin(id){ skin = skinById(id); },
     setTool(id){ tool = id || 'spade'; },
+    setPet(id){ const p = PETS.find(x => x.id === id); pet = p && p.frames ? p : null; petPal = pet ? Object.assign({o: PAL.o}, pet.pal) : null; petX = null; },
+    // a pet (or the empty bowl of "No pet") standing at the bottom of a small canvas
+    previewPet(c2, id){
+      const p = PETS.find(x => x.id === id) || PETS[0], rows = p.frames ? p.frames[0] : p.icon, g = c2.getContext('2d');
+      g.imageSmoothingEnabled = false; g.clearRect(0, 0, c2.width, c2.height);
+      stamp(g, rows, Object.assign({o: PAL.o}, p.pal), Math.floor((c2.width - rows[0].length) / 2), c2.height - 1 - rows.length);
+    },
     // dig site (Spec 21); before init() it is only remembered, and layout() builds it
     setSite(id){ const s = siteById(id); if (s === site) return; site = s; if (off){ build(); initFall(); } },
     site(){ return site.id; },
     // the camp of a site with the digger in front, for the wardrobe; the real scene is put back afterwards
-    previewSite(c2, id, skinId, toolId){
+    previewSite(c2, id, skinId, toolId, petId){
       const keep = [ctx, site, skin, tool, pose, blink, sweatT, exclT, lampPos, W, cx, sL, sR, off, stars];
       try{
         W = c2.width; cx = Math.floor(W / 2); sL = cx - 13; sR = cx + 12; site = siteById(id);
@@ -1797,6 +1857,8 @@ const Scene = (function(){
         ctx = c2.getContext('2d'); ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, W, c2.height);
         const top = SKY + 4 - c2.height;
         ctx.drawImage(off, 0, top, W, c2.height, 0, 0, W, c2.height);
+        const pp = PETS.find(x => x.id === petId);
+        if (pp && pp.frames){ const rows = pp.frames[0]; stamp(ctx, rows, Object.assign({o: PAL.o}, pp.pal), cx - 8 - rows[0].length, SKY - top - rows.length); }
         skin = skinById(skinId); tool = toolId || 'spade'; pose = P.idle; blink = 1; sweatT = -99; exclT = -99;
         drawRig(charX(), SKY - top);
       } finally { [ctx, site, skin, tool, pose, blink, sweatT, exclT, lampPos, W, cx, sL, sR, off, stars] = keep; }
@@ -1872,7 +1934,9 @@ const KINDS = {
   skin: {list: SKINS, key: 'dugup:skin', def: 'explorer', word: 'outfit', words: 'outfits', grid: 'wardGrid', sum: 'wardSummary',
          w: 22, h: 23, cls: 'ward-pic', on: 'Wearing', use: 'Wear', pic: (cv, id) => Scene.preview(cv, id, currentOf('tool')), apply: () => applySkin()},
   tool: {list: TOOLS, key: 'dugup:tool', def: 'spade', word: 'tool', words: 'tools', grid: 'toolGrid', sum: 'toolSummary',
-         w: 20, h: 20, cls: 'tool-pic', on: 'Using', use: 'Use', pic: (cv, id) => Scene.previewTool(cv, id), apply: () => applyTool()}
+         w: 20, h: 20, cls: 'tool-pic', on: 'Using', use: 'Use', pic: (cv, id) => Scene.previewTool(cv, id), apply: () => applyTool()},
+  pet:  {list: PETS, key: 'dugup:pet', def: 'none', word: 'pet', words: 'pets', grid: 'petGrid', sum: 'petSummary',
+         w: 16, h: 13, cls: 'pet-pic', on: 'Chosen', use: 'Choose', pic: (cv, id) => Scene.previewPet(cv, id), apply: () => applyPet()}
 };
 function itemOf(kind, id){ const L = KINDS[kind].list; return L.find(x => x.id === id) || L[0]; }
 function unlockedOf(kind, pr){ return KINDS[kind].list.filter(x => goalMet(x.req, pr)).map(x => x.id); }
@@ -1883,6 +1947,7 @@ function unlockedIds(){ return unlockedOf('skin', progress()); }
 function currentSkin(){ return currentOf('skin'); }
 function applySkin(){ const id = currentSkin(); Scene.setSkin(id); $('logoIcon').src = headURL(skinById(id)); }
 function applyTool(){ Scene.setTool(currentOf('tool')); }
+function applyPet(){ Scene.setPet(currentOf('pet')); }
 // a small picture of anything with goals, for the unlock box
 function itemURL(kind, id){
   if (kind === 'skin') return headURL(skinById(id));
@@ -1900,8 +1965,8 @@ function applySite(){ Scene.setSite(currentSite()); }
 // The storage format is unchanged; the code is just its keys and values. A code can come from anyone, and the
 // renderers put stored numbers into HTML unescaped, so decodeBackup checks the types and strips <>" from strings.
 const BACKUP_PREFIX = 'DUGUP1.';
-const BACKUP_KEY = /^dugup:(stats|museum|skin|site|tool|muted|daily:\d{4}-\d{2}-\d{2})$/;
-const BACKUP_IDS = ['dugup:skin', 'dugup:site', 'dugup:tool'];   // chosen ids: kept only when they are strings
+const BACKUP_KEY = /^dugup:(stats|museum|skin|site|tool|pet|muted|daily:\d{4}-\d{2}-\d{2})$/;
+const BACKUP_IDS = ['dugup:skin', 'dugup:site', 'dugup:tool', 'dugup:pet'];   // chosen ids: kept only when they are strings
 const BACKUP_BAD = 'The code is damaged. Copy all of it and try again.';
 function encodeBackup(data){
   const bytes = new TextEncoder().encode(JSON.stringify({v: 1, data}));
@@ -2285,13 +2350,13 @@ function kindCards(kind, pr){
   $(K.sum).textContent = unlockedOf(kind, pr).length + ' of ' + K.list.length + ' ' + K.words + ' unlocked.';
 }
 function openWardrobe(tab){
-  const pr = progress(), cur = currentSkin(), curTool = currentOf('tool', pr), curSite = currentSite();
+  const pr = progress(), cur = currentSkin(), curTool = currentOf('tool', pr), curPet = currentOf('pet', pr), curSite = currentSite();
   const sg = $('siteGrid'); sg.innerHTML = '';
   for (const si of SITES){
     const card = document.createElement('div');
     card.className = 'ward-card site-card' + (si.id === curSite ? ' on' : '');
     const cv = document.createElement('canvas'); cv.width = 150; cv.height = 44; cv.className = 'px site-pic';
-    Scene.previewSite(cv, si.id, cur, curTool);
+    Scene.previewSite(cv, si.id, cur, curTool, curPet);
     card.appendChild(cv);
     const info = document.createElement('div'); info.className = 'ward-info';
     info.innerHTML = '<b>' + esc(si.name) + '</b><span class="ward-desc">' + esc(si.desc) + '</span>';
@@ -2340,6 +2405,7 @@ applySite();
 Scene.init();
 applySkin();
 applyTool();
+applyPet();
 updateBadge();
 
 // audio may only start from a user gesture
@@ -2387,6 +2453,6 @@ document.addEventListener('keydown', e => {
 });
 
 // test hook (harmless in production)
-window.__dugup = {PROMPTS, matchAnswer, normalize, pickRound, dailyPrompts, practicePrompts, seasonOrder, seasonIds, FROZEN_SEASONS, RARITY_MONTH, summaryFor, suggestURL, encodeBackup, decodeBackup, backupCode, restoreBackup, state, Scene, Sound, SKINS, SITES, TOOLS, KINDS, GOALS: Object.keys(REQ_TEXT), progress, goalHave, currentOf, unlockedKeys, currentSite, defaultSite, unlockedIds, openWardrobe, openMuseum, openArchive};
+window.__dugup = {PROMPTS, matchAnswer, normalize, pickRound, dailyPrompts, practicePrompts, seasonOrder, seasonIds, FROZEN_SEASONS, RARITY_MONTH, summaryFor, suggestURL, encodeBackup, decodeBackup, backupCode, restoreBackup, state, Scene, Sound, SKINS, SITES, TOOLS, PETS, KINDS, GOALS: Object.keys(REQ_TEXT), progress, goalHave, currentOf, unlockedKeys, currentSite, defaultSite, unlockedIds, openWardrobe, openMuseum, openArchive};
 })();
 

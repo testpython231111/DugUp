@@ -159,6 +159,7 @@
           <button class="btn btn-gold small-btn" type="button" role="tab" id="tab-site" data-tab="site" aria-controls="sec-site" aria-selected="true">Sites</button>
           <button class="btn btn-wood small-btn" type="button" role="tab" id="tab-skin" data-tab="skin" aria-controls="sec-skin" aria-selected="false">Outfits</button>
           <button class="btn btn-wood small-btn" type="button" role="tab" id="tab-tool" data-tab="tool" aria-controls="sec-tool" aria-selected="false">Tools</button>
+          <button class="btn btn-wood small-btn" type="button" role="tab" id="tab-pet" data-tab="pet" aria-controls="sec-pet" aria-selected="false">Pets</button>
         </div>
         <div class="ward-sec" id="sec-site" role="tabpanel" aria-labelledby="tab-site">
           <p class="small">Every dig site is open from the start. Pick one and the camp moves there. In December the camp moves to Christmas Camp, unless you have picked a site yourself.</p>
@@ -171,6 +172,10 @@
         <div class="ward-sec hidden" id="sec-tool" role="tabpanel" aria-labelledby="tab-tool">
           <p class="small"><span id="toolSummary"></span> Every tool digs just as deep. Practice digs don't count toward them.</p>
           <div class="ward-grid" id="toolGrid"></div>
+        </div>
+        <div class="ward-sec hidden" id="sec-pet" role="tabpanel" aria-labelledby="tab-pet">
+          <p class="small"><span id="petSummary"></span> A pet keeps you company at camp and cheers when you find something.</p>
+          <div class="ward-grid" id="petGrid"></div>
         </div>
         <button class="linkish" type="button" data-back>&larr; Back to camp</button>
       </div>

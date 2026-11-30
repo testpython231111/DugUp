@@ -713,6 +713,38 @@ test('tools: the choice is in the backup, and anything but a string is dropped (
   assert.ok(!('dugup:tool' in G.decodeBackup(G.encodeBackup({ 'dugup:tool': ['x'], 'dugup:skin': 'miner' }))));
 });
 
+test('pets: unique ids, "No pet" first and free, two frames of the same size drawn from their own palette (Spec 24)', () => {
+  const ids = G.PETS.map(p => p.id);
+  assert.equal(new Set(ids).size, ids.length, 'two pets share an id');
+  assert.equal(ids[0], 'none'); assert.equal(G.PETS[0].req, null); assert.ok(!G.PETS[0].frames && G.PETS[0].icon, 'no pet has only an icon');
+  for (const id of ['dog', 'cat', 'raven', 'dino']) assert.ok(ids.includes(id), `${id} is missing`);
+  const hex = /^#[0-9a-f]{6}$/i;
+  for (const p of G.PETS){
+    if (p.req) assert.ok(G.GOALS.includes(p.req.type) && p.req.n >= 1, `${p.id}: goal`);
+    for (const c of Object.values(p.pal)) assert.match(c, hex, `${p.id}: colour ${c}`);
+    const sprites = p.frames ? Array.from(p.frames) : [p.icon];
+    if (p.frames) assert.equal(sprites.length, 2, `${p.id}: two frames`);
+    for (const rows of sprites){
+      assert.equal(rows.length, sprites[0].length, `${p.id}: frames of different height`);
+      assert.ok(rows.length <= 12, `${p.id}: taller than 12`);
+      for (const r of rows){
+        assert.equal(r.length, sprites[0][0].length, `${p.id}: ragged row "${r}"`);
+        for (const ch of r) assert.ok(ch === '.' || ch === 'o' || p.pal[ch], `${p.id}: "${ch}" is not in its palette`);
+      }
+    }
+  }
+});
+
+test('pets: a pet that is not unlocked gives "No pet", and the choice is in the backup (Spec 24)', () => {
+  const g = loadGame(HTML);
+  g.localStorage.setItem('dugup:stats', JSON.stringify({ digs: 15, streak: 2, bestStreak: 2 }));
+  for (const [stored, want] of [['dog', 'dog'], ['raven', 'none'], ['unicorn', 'none']]){
+    g.localStorage.setItem('dugup:pet', JSON.stringify(stored)); assert.equal(g.currentOf('pet'), want, stored);
+  }
+  assert.equal(G.decodeBackup(G.encodeBackup({ 'dugup:pet': 'cat' }))['dugup:pet'], 'cat');
+  assert.ok(!('dugup:pet' in G.decodeBackup(G.encodeBackup({ 'dugup:pet': 7, 'dugup:skin': 'miner' }))));
+});
+
 test('feedback: "Should this count?" opens a prefilled GitHub issue with the prompt and the answer (Spec 14)', () => {
   const p = G.PROMPTS.find(x => x.id === 'rome');
   const u = new URL(G.suggestURL(p, '  Nerva <b>"&</b>  '));
